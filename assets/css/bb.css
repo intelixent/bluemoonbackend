@@ -1,0 +1,75 @@
+.btn-bb {
+    color: #fff;
+    background-color: #0b9444;
+    border-color: #0b9444;
+}
+
+.btn-eci_1 {
+    color: #fff;
+    background-color: #0116fd;
+    border-color: #0116fd;
+}
+
+.btn-eci_2 {
+    color: #fff;
+    background-color: #0b9444;
+    border-color: #0b9444;
+}
+
+.bg_bb {
+    color: #fff;
+    background-color: #0116fd;
+    border-color: #0116fd;
+}
+
+.color-bb
+{
+	 color: #0b9444 !important;
+}
+
+#page-topbar
+{
+	background-color:#0116fd;
+}
+
+.modal-padding
+{
+	padding:0px 20px;
+}
+
+body[data-sidebar="dark"] .navbar-brand-box {
+    background: #ffffff;
+}
+body[data-sidebar="dark"] .vertical-menu {
+    background: #000;
+}
+
+.header-item {
+   
+    color: #fff;
+   
+}
+
+.noti-icon i {
+  
+    color: #fff;
+}
+
+@media print{
+ 
+  
+    body {
+      -webkit-print-color-adjust: exact;
+      print-color-adjust: exact;
+      margin: 0mm 5mm 0mm 5mm; 
+      color:black;
+    }
+
+    .myTable tfoot{
+        -webkit-print-color-adjust: exact;
+        print-color-adjust: exact;
+        color: #000 !important;
+    }
+  
+   
+  }
