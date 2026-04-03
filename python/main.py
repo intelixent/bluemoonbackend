@@ -1,5 +1,6 @@
 # ==================== Updated FastAPI Salary Generation System ====================
 from fastapi import FastAPI, BackgroundTasks, HTTPException
+from fastapi.responses import FileResponse
 from pydantic import BaseModel
 from datetime import datetime, timedelta
 from sqlalchemy import create_engine, Column, Integer, String, Float, Date, DateTime, Numeric, ForeignKey, Index, Text
@@ -7,6 +8,7 @@ from sqlalchemy.ext.declarative import declarative_base
 from sqlalchemy.orm import sessionmaker, Session
 import calendar
 import logging
+import os
 from logging.handlers import RotatingFileHandler
 from pathlib import Path
 from contextlib import contextmanager
@@ -196,22 +198,69 @@ def get_db():
     finally:
         db.close()
 
+# ==================== Per-Generation Log Helper ====================
+def get_generation_log_path(generate_id: int) -> Path:
+    """Return the path for a specific generation's log file."""
+    return LOG_DIR / f"salary_generation_{generate_id}.log"
+
+
+def setup_generation_logger(generate_id: int) -> tuple[logging.Logger, logging.FileHandler]:
+    """
+    Create (or reset) a dedicated file logger for a single generation run.
+    Returns (gen_logger, file_handler) so the caller can remove the handler when done.
+    """
+    log_path = get_generation_log_path(generate_id)
+
+    # Overwrite the file on every new generation so it always reflects the latest run
+    file_handler = logging.FileHandler(log_path, mode='w', encoding='utf-8')
+    file_handler.setLevel(logging.DEBUG)
+    file_handler.setFormatter(logging.Formatter(
+        '%(asctime)s - %(levelname)s - %(message)s'
+    ))
+
+    gen_logger = logging.getLogger(f"salary_gen_{generate_id}")
+    gen_logger.setLevel(logging.DEBUG)
+
+    # Remove any old handlers (in case of in-process regeneration)
+    for h in gen_logger.handlers[:]:
+        gen_logger.removeHandler(h)
+        h.close()
+
+    gen_logger.addHandler(file_handler)
+    # Also propagate to the root logger so the main rotating log still captures everything
+    gen_logger.propagate = True
+
+    return gen_logger, file_handler
+
+
+def teardown_generation_logger(gen_logger: logging.Logger, file_handler: logging.FileHandler):
+    """Flush, close and detach the generation-specific file handler."""
+    try:
+        file_handler.flush()
+        file_handler.close()
+        gen_logger.removeHandler(file_handler)
+    except Exception:
+        pass
+
+
 # ==================== Salary Calculator Class ====================
 class SalaryCalculator:
-    def __init__(self, month: int, year: int, dep: str = "", emp: str = ""):
+    def __init__(self, month: int, year: int, dep: str = "", emp: str = "", gen_logger: logging.Logger = None):
         self.month = month
         self.year = year
         self.dep = dep
         self.emp = emp
         self.query_date = f"{year}-{month:02d}-01"
         self.numberof_days = calendar.monthrange(year, month)[1]
-        logger.info(f"Initialized SalaryCalculator for {month}/{year}, dept={dep}, emp={emp}")
+        # Use the generation-specific logger when provided, fall back to module logger
+        self.log = gen_logger if gen_logger else logger
+        self.log.info(f"Initialized SalaryCalculator for {month}/{year}, dept={dep}, emp={emp}")
 
     def get_date_range(self):
         """Get start and end date for the month"""
         from_date = datetime(self.year, self.month, 1)
         to_date = datetime(self.year, self.month, self.numberof_days)
-        logger.debug(f"Date range: {from_date} to {to_date}")
+        self.log.debug(f"Date range: {from_date} to {to_date}")
         return from_date, to_date
 
     def get_sundays(self, from_date, to_date, weekday=6):
@@ -226,7 +275,7 @@ class SalaryCalculator:
             dates.append(current.strftime('%Y-%m-%d'))
             current += timedelta(days=7)
 
-        logger.debug(f"Found {len(dates)} days with weekday={weekday}")
+        self.log.debug(f"Found {len(dates)} days with weekday={weekday}")
         return dates
 
     def get_holidays(self, db: Session):
@@ -238,10 +287,10 @@ class SalaryCalculator:
             ).all()
 
             holiday_dates = [h.date.strftime('%Y-%m-%d') for h in holidays]
-            logger.info(f"Found {len(holiday_dates)} holidays for {self.month}/{self.year}")
+            self.log.info(f"Found {len(holiday_dates)} holidays for {self.month}/{self.year}")
             return holiday_dates
         except Exception as e:
-            logger.error(f"Error fetching holidays: {str(e)}", exc_info=True)
+            self.log.error(f"Error fetching holidays: {str(e)}", exc_info=True)
             return []
 
     def get_employees(self, db: Session):
@@ -258,7 +307,7 @@ class SalaryCalculator:
 
             query = query.order_by(EmployeeMaster.emp_code.asc())
             results = query.all()
-            logger.info(f"Found {len(results)} employees to process")
+            self.log.info(f"Found {len(results)} employees to process")
 
             employees = []
             for emp, login in results:
@@ -272,7 +321,7 @@ class SalaryCalculator:
 
             return employees
         except Exception as e:
-            logger.error(f"Error fetching employees: {str(e)}", exc_info=True)
+            self.log.error(f"Error fetching employees: {str(e)}", exc_info=True)
             raise
 
     def get_attendance_days(self, db: Session, emp_id: int, office_leave_dates: list):
@@ -290,10 +339,10 @@ class SalaryCalculator:
                 ]))
 
             total_days = query.count()
-            logger.debug(f"Employee {emp_id} attendance days: {total_days}")
+            self.log.debug(f"Employee {emp_id} attendance days: {total_days}")
             return total_days
         except Exception as e:
-            logger.error(f"Error fetching attendance for emp {emp_id}: {str(e)}", exc_info=True)
+            self.log.error(f"Error fetching attendance for emp {emp_id}: {str(e)}", exc_info=True)
             return 0
 
     def check_working_on_dates(self, db: Session, emp_id: int, dates: list):
@@ -302,7 +351,6 @@ class SalaryCalculator:
             return []
 
         try:
-            working_dates = []
             date_objects = [datetime.strptime(d, '%Y-%m-%d').date() for d in dates]
 
             attendance_records = db.query(Attendance).filter(
@@ -311,10 +359,10 @@ class SalaryCalculator:
             ).all()
 
             working_dates = [att.date.strftime('%Y-%m-%d') for att in attendance_records]
-            logger.debug(f"Employee {emp_id} worked on {len(working_dates)} special dates")
+            self.log.debug(f"Employee {emp_id} worked on {len(working_dates)} special dates")
             return working_dates
         except Exception as e:
-            logger.error(f"Error checking working dates for emp {emp_id}: {str(e)}", exc_info=True)
+            self.log.error(f"Error checking working dates for emp {emp_id}: {str(e)}", exc_info=True)
             return []
 
     def get_advance(self, db: Session, emp_id: int):
@@ -330,7 +378,7 @@ class SalaryCalculator:
             total = sum(r.amount or 0.0 for r in result)
             return float(total)
         except Exception as e:
-            logger.error(f"Error fetching advance for emp {emp_id}: {str(e)}", exc_info=True)
+            self.log.error(f"Error fetching advance for emp {emp_id}: {str(e)}", exc_info=True)
             return 0.0
 
     def get_orb(self, db: Session, emp_id: int):
@@ -346,7 +394,7 @@ class SalaryCalculator:
             total = sum(r.amount or 0.0 for r in result)
             return float(total)
         except Exception as e:
-            logger.error(f"Error fetching ORB for emp {emp_id}: {str(e)}", exc_info=True)
+            self.log.error(f"Error fetching ORB for emp {emp_id}: {str(e)}", exc_info=True)
             return 0.0
 
     def get_ot_details(self, db: Session, emp_id: int):
@@ -393,13 +441,13 @@ class SalaryCalculator:
                         total_ot_hrs += ot_hrs
 
                 except Exception as e:
-                    logger.warning(f"Error parsing time for emp_id {emp_id} on {date}: {str(e)}")
+                    self.log.warning(f"Error parsing time for emp_id {emp_id} on {date}: {str(e)}")
                     continue
 
-            logger.debug(f"Employee {emp_id} total OT hours: {total_ot_hrs}")
+            self.log.debug(f"Employee {emp_id} total OT hours: {total_ot_hrs}")
             return {'total_ot_hrs': total_ot_hrs, 'total_ot_days': 0}
         except Exception as e:
-            logger.error(f"Error calculating OT for emp {emp_id}: {str(e)}", exc_info=True)
+            self.log.error(f"Error calculating OT for emp {emp_id}: {str(e)}", exc_info=True)
             return {'total_ot_hrs': 0.0, 'total_ot_days': 0}
 
     def get_increment(self, db: Session, emp_id: int):
@@ -425,7 +473,7 @@ class SalaryCalculator:
 
             return 0.0
         except Exception as e:
-            logger.error(f"Error fetching increment for emp {emp_id}: {str(e)}", exc_info=True)
+            self.log.error(f"Error fetching increment for emp {emp_id}: {str(e)}", exc_info=True)
             return 0.0
 
     def check_sat_mon_salary(self, db: Session, days: list, emp_id: int, day_type: str):
@@ -463,12 +511,12 @@ class SalaryCalculator:
 
             return salary_cut_days
         except Exception as e:
-            logger.error(f"Error checking {day_type} salary for emp {emp_id}: {str(e)}", exc_info=True)
+            self.log.error(f"Error checking {day_type} salary for emp {emp_id}: {str(e)}", exc_info=True)
             return []
 
     async def generate_salary_data(self, db: Session, generation_id: int):
         """Main calculation logic and store in database"""
-        logger.info(f"Starting salary generation for {self.month}/{self.year} with generation_id={generation_id}")
+        self.log.info(f"Starting salary generation for {self.month}/{self.year} with generation_id={generation_id}")
 
         try:
             from_date, to_date = self.get_date_range()
@@ -481,7 +529,7 @@ class SalaryCalculator:
             office_leave_dates = list(set(sundays + holidays))
             office_working_days = self.numberof_days - len(sundays) - len(holidays)
 
-            logger.info(f"Office working days: {office_working_days}, Leave dates: {len(office_leave_dates)}")
+            self.log.info(f"Office working days: {office_working_days}, Leave dates: {len(office_leave_dates)}")
 
             employees = self.get_employees(db)
             salary_records = []
@@ -490,10 +538,9 @@ class SalaryCalculator:
 
             for idx, emp in enumerate(employees, 1):
                 emp_id = emp['emp_id']
-                logger.info(f"Processing employee {idx}/{len(employees)}: {emp['name']} (ID: {emp_id})")
+                self.log.info(f"Processing employee {idx}/{len(employees)}: {emp['name']} (ID: {emp_id})")
 
                 try:
-                    # Check if salary already exists for this employee in this month/year
                     existing_record = db.query(EmployeeSalaryDetails).filter(
                         EmployeeSalaryDetails.emp_id == emp_id,
                         EmployeeSalaryDetails.salary_month == self.month,
@@ -502,7 +549,7 @@ class SalaryCalculator:
                     ).first()
 
                     if existing_record:
-                        logger.warning(f"Salary already exists for emp {emp_id} for {self.month}/{self.year} in another generation. Skipping.")
+                        self.log.warning(f"Salary already exists for emp {emp_id} for {self.month}/{self.year} in another generation. Skipping.")
                         continue
 
                     gross = float(emp['gross']) if emp['gross'] is not None else 0.0
@@ -511,7 +558,7 @@ class SalaryCalculator:
                     act_working_days = self.get_attendance_days(db, emp_id, office_leave_dates)
 
                     if act_working_days == 0:
-                        logger.warning(f"Employee {emp_id} has 0 attendance days, skipping")
+                        self.log.warning(f"Employee {emp_id} has 0 attendance days, skipping")
                         continue
 
                     sat_deductions = self.check_sat_mon_salary(db, sat_days, emp_id, 'sat')
@@ -586,7 +633,6 @@ class SalaryCalculator:
                     final_salary = total_ctc + total_ot_hrs_amount + orb_amount + increment_amount - advance_amount
                     final_expenditure = expenditure + orb_amount + increment_amount
 
-                    # Create or update salary detail record
                     salary_detail = EmployeeSalaryDetails(
                         generation_id=generation_id,
                         salary_month=self.month,
@@ -623,17 +669,18 @@ class SalaryCalculator:
                     total_salary += final_salary
                     total_expenditure += final_expenditure
 
-                    logger.info(f"Successfully processed employee {emp_id}")
+                    self.log.info(f"Successfully processed employee {emp_id} | Final Salary: {round(final_salary, 2)}")
 
                 except Exception as e:
-                    logger.error(f"Error processing employee {emp_id}: {str(e)}", exc_info=True)
+                    self.log.error(f"Error processing employee {emp_id}: {str(e)}", exc_info=True)
                     continue
 
-            logger.info(f"Salary generation complete. Processed {len(salary_records)} employees")
+            self.log.info(f"Salary generation complete. Processed {len(salary_records)} employees")
+            self.log.info(f"Total Salary: {round(total_salary, 2)} | Total Expenditure: {round(total_expenditure, 2)}")
             return salary_records, total_salary, total_expenditure
 
         except Exception as e:
-            logger.error(f"Fatal error in salary generation: {str(e)}", exc_info=True)
+            self.log.error(f"Fatal error in salary generation: {str(e)}", exc_info=True)
             raise
 
 # ==================== Background Task ====================
@@ -641,9 +688,18 @@ async def generate_salary_background(generate_id: int, month: int, year: int, de
     """Background task to generate and store salary data"""
     logger.info(f"Starting background salary generation for ID: {generate_id}")
 
+    # Set up the per-generation log file (overwrites any previous run for this ID)
+    gen_logger, file_handler = setup_generation_logger(generate_id)
+    gen_logger.info(f"========== Salary Generation Started ==========")
+    gen_logger.info(f"Generation ID : {generate_id}")
+    gen_logger.info(f"Period        : {month}/{year}")
+    gen_logger.info(f"Department    : {dep or 'All'}")
+    gen_logger.info(f"Employee      : {emp or 'All'}")
+    gen_logger.info(f"Triggered at  : {datetime.now().strftime('%Y-%m-%d %H:%M:%S')}")
+    gen_logger.info(f"================================================")
+
     try:
         with get_db() as db:
-            # Update status to processing
             record = db.query(GenerateSalaryMaster).filter(
                 GenerateSalaryMaster.id == generate_id
             ).first()
@@ -652,30 +708,26 @@ async def generate_salary_background(generate_id: int, month: int, year: int, de
                 record.status = 1
                 record.updated_at = datetime.now()
                 db.commit()
-                logger.info(f"Updated status to processing for ID: {generate_id}")
+                gen_logger.info(f"Updated status to processing for ID: {generate_id}")
 
-            # Delete existing salary details for this generation_id (for regeneration)
             db.query(EmployeeSalaryDetails).filter(
                 EmployeeSalaryDetails.generation_id == generate_id
             ).delete()
             db.commit()
-            logger.info(f"Deleted existing salary details for generation ID: {generate_id}")
+            gen_logger.info(f"Deleted existing salary details for generation ID: {generate_id}")
 
-        # Generate salary data
         with get_db() as db:
-            calculator = SalaryCalculator(month, year, dep, emp)
+            calculator = SalaryCalculator(month, year, dep, emp, gen_logger=gen_logger)
             salary_records, total_salary, total_expenditure = await calculator.generate_salary_data(db, generate_id)
 
             if not salary_records:
                 raise Exception("No salary data generated")
 
-            logger.info(f"Generated {len(salary_records)} salary records")
+            gen_logger.info(f"Generated {len(salary_records)} salary records")
 
-            # Store records in database
             for record in salary_records:
                 db.add(record)
 
-            # Update master record
             master = db.query(GenerateSalaryMaster).filter(
                 GenerateSalaryMaster.id == generate_id
             ).first()
@@ -688,12 +740,20 @@ async def generate_salary_background(generate_id: int, month: int, year: int, de
                 master.updated_at = datetime.now()
 
             db.commit()
-            logger.info(f"Successfully stored {len(salary_records)} salary records for generation ID: {generate_id}")
+            gen_logger.info(f"========== Generation COMPLETED Successfully ==========")
+            gen_logger.info(f"Employees Processed : {len(salary_records)}")
+            gen_logger.info(f"Total Salary        : {round(total_salary, 2)}")
+            gen_logger.info(f"Total Expenditure   : {round(total_expenditure, 2)}")
+            gen_logger.info(f"Completed at        : {datetime.now().strftime('%Y-%m-%d %H:%M:%S')}")
+            gen_logger.info(f"======================================================")
 
     except Exception as e:
+        gen_logger.error(f"========== Generation FAILED ==========")
+        gen_logger.error(f"Error: {str(e)}", exc_info=True)
+        gen_logger.error(f"Failed at: {datetime.now().strftime('%Y-%m-%d %H:%M:%S')}")
+        gen_logger.error(f"=======================================")
         logger.error(f"Error generating salary for ID {generate_id}: {str(e)}", exc_info=True)
 
-        # Update status to failed
         try:
             with get_db() as db:
                 record = db.query(GenerateSalaryMaster).filter(
@@ -704,9 +764,14 @@ async def generate_salary_background(generate_id: int, month: int, year: int, de
                     record.status = 2
                     record.updated_at = datetime.now()
                     db.commit()
-                    logger.info(f"Updated status to failed for ID: {generate_id}")
+                    gen_logger.info(f"Updated status to failed for ID: {generate_id}")
         except Exception as db_error:
-            logger.error(f"Failed to update error status in database: {str(db_error)}", exc_info=True)
+            gen_logger.error(f"Failed to update error status in database: {str(db_error)}", exc_info=True)
+
+    finally:
+        # Always flush and close the generation log handler
+        teardown_generation_logger(gen_logger, file_handler)
+
 
 # ==================== API Endpoints ====================
 
@@ -724,10 +789,7 @@ async def check_salary_exists(request: SalaryGenerateRequest):
             ).first()
 
             if record:
-                count = db.query(EmployeeSalaryDetails).filter(
-                    EmployeeSalaryDetails.generation_id == record.id
-                ).count()
-
+                log_path = get_generation_log_path(record.id)
                 logger.info(f"Salary already exists for {request.month}/{request.year} with ID: {record.id}")
 
                 return {
@@ -736,7 +798,8 @@ async def check_salary_exists(request: SalaryGenerateRequest):
                     "status": record.status,
                     "record_count": record.record_count,
                     "total_salary": float(record.total_salary) if record.total_salary else 0,
-                    "total_expenditure": float(record.total_expenditure) if record.total_expenditure else 0
+                    "total_expenditure": float(record.total_expenditure) if record.total_expenditure else 0,
+                    "has_log": log_path.exists()
                 }
             else:
                 return {"exists": False}
@@ -745,6 +808,7 @@ async def check_salary_exists(request: SalaryGenerateRequest):
         logger.error(f"Error checking salary existence: {str(e)}", exc_info=True)
         raise HTTPException(status_code=500, detail=f"Internal server error: {str(e)}")
 
+
 @app.post("/api/generate-salary")
 async def generate_salary(request: SalaryGenerateRequest, background_tasks: BackgroundTasks):
     """Trigger salary generation"""
@@ -752,19 +816,15 @@ async def generate_salary(request: SalaryGenerateRequest, background_tasks: Back
 
     try:
         if request.month < 1 or request.month > 12:
-            logger.warning(f"Invalid month provided: {request.month}")
             raise HTTPException(status_code=400, detail="Invalid month. Must be between 1 and 12")
 
         if request.year < 2000 or request.year > 2100:
-            logger.warning(f"Invalid year provided: {request.year}")
             raise HTTPException(status_code=400, detail="Invalid year")
 
         if request.generate_id:
             generate_id = request.generate_id
-            logger.info(f"Using existing generation record with ID: {generate_id}")
         else:
             with get_db() as db:
-                # Check if record already exists for this month/year
                 existing = db.query(GenerateSalaryMaster).filter(
                     GenerateSalaryMaster.month == str(request.month),
                     GenerateSalaryMaster.year == str(request.year)
@@ -772,7 +832,6 @@ async def generate_salary(request: SalaryGenerateRequest, background_tasks: Back
 
                 if existing:
                     generate_id = existing.id
-                    logger.info(f"Found existing generation record with ID: {generate_id}")
                 else:
                     new_record = GenerateSalaryMaster(
                         month=str(request.month),
@@ -787,7 +846,6 @@ async def generate_salary(request: SalaryGenerateRequest, background_tasks: Back
                     generate_id = new_record.id
                     logger.info(f"Created salary generation record with ID: {generate_id}")
 
-        # Add background task
         background_tasks.add_task(
             generate_salary_background,
             generate_id,
@@ -811,11 +869,10 @@ async def generate_salary(request: SalaryGenerateRequest, background_tasks: Back
         logger.error(f"Error in generate_salary endpoint: {str(e)}", exc_info=True)
         raise HTTPException(status_code=500, detail=f"Internal server error: {str(e)}")
 
+
 @app.get("/api/salary-status/{generate_id}")
 async def get_salary_status(generate_id: int):
     """Check salary generation status"""
-    logger.info(f"Status check requested for generation ID: {generate_id}")
-
     try:
         with get_db() as db:
             record = db.query(GenerateSalaryMaster).filter(
@@ -823,12 +880,12 @@ async def get_salary_status(generate_id: int):
             ).first()
 
             if not record:
-                logger.warning(f"Generation record not found for ID: {generate_id}")
                 raise HTTPException(status_code=404, detail="Generation record not found")
 
             status_map = {0: "Complete", 1: "Processing", 2: "Failed"}
+            log_path = get_generation_log_path(generate_id)
 
-            response = {
+            return {
                 "id": record.id,
                 "month": int(record.month),
                 "year": int(record.year),
@@ -838,11 +895,9 @@ async def get_salary_status(generate_id: int):
                 "total_salary": float(record.total_salary) if record.total_salary else 0,
                 "total_expenditure": float(record.total_expenditure) if record.total_expenditure else 0,
                 "created_at": record.created_at.isoformat() if record.created_at else None,
-                "updated_at": record.updated_at.isoformat() if record.updated_at else None
+                "updated_at": record.updated_at.isoformat() if record.updated_at else None,
+                "has_log": log_path.exists()
             }
-
-            logger.info(f"Status for ID {generate_id}: {status_map.get(record.status, 'Unknown')}")
-            return response
 
     except HTTPException:
         raise
@@ -850,11 +905,46 @@ async def get_salary_status(generate_id: int):
         logger.error(f"Error in get_salary_status endpoint: {str(e)}", exc_info=True)
         raise HTTPException(status_code=500, detail=f"Internal server error: {str(e)}")
 
+
+@app.get("/api/download-salary-log/{generate_id}")
+async def download_salary_log(generate_id: int):
+    """
+    Download the generation-specific log file for a given generation ID.
+    The file is always overwritten on regeneration, so this always returns
+    the log from the most recent run.
+    """
+    log_path = get_generation_log_path(generate_id)
+
+    if not log_path.exists():
+        raise HTTPException(
+            status_code=404,
+            detail=f"Log file not found for generation ID {generate_id}. "
+                   "The generation may not have been run yet or the log was deleted."
+        )
+
+    # Derive a friendly filename using the month/year from the DB
+    try:
+        with get_db() as db:
+            record = db.query(GenerateSalaryMaster).filter(
+                GenerateSalaryMaster.id == generate_id
+            ).first()
+            if record:
+                friendly_name = f"salary_log_{record.month}_{record.year}_gen{generate_id}.log"
+            else:
+                friendly_name = f"salary_log_gen{generate_id}.log"
+    except Exception:
+        friendly_name = f"salary_log_gen{generate_id}.log"
+
+    return FileResponse(
+        path=str(log_path),
+        media_type="text/plain",
+        filename=friendly_name
+    )
+
+
 @app.get("/api/salary-details/{generate_id}")
 async def get_salary_details(generate_id: int, skip: int = 0, limit: int = 100):
     """Get salary details for a generation"""
-    logger.info(f"Salary details requested for generation ID: {generate_id}")
-
     try:
         with get_db() as db:
             generation = db.query(GenerateSalaryMaster).filter(
@@ -904,8 +994,6 @@ async def get_salary_details(generate_id: int, skip: int = 0, limit: int = 100):
                     "company_expenditure": float(detail.company_expenditure) if detail.company_expenditure else 0
                 })
 
-            logger.info(f"Returning {len(result)} salary details for generation ID: {generate_id}")
-
             return {
                 "success": True,
                 "generation_id": generate_id,
@@ -921,11 +1009,10 @@ async def get_salary_details(generate_id: int, skip: int = 0, limit: int = 100):
         logger.error(f"Error in get_salary_details endpoint: {str(e)}", exc_info=True)
         raise HTTPException(status_code=500, detail=f"Internal server error: {str(e)}")
 
+
 @app.get("/api/salary-history")
 async def get_salary_history(limit: int = 50, offset: int = 0):
     """Get salary generation history"""
-    logger.info(f"Salary history requested with limit={limit}, offset={offset}")
-
     try:
         with get_db() as db:
             total = db.query(GenerateSalaryMaster).count()
@@ -938,6 +1025,7 @@ async def get_salary_history(limit: int = 50, offset: int = 0):
 
             history = []
             for record in records:
+                log_path = get_generation_log_path(record.id)
                 history.append({
                     "id": record.id,
                     "month": int(record.month),
@@ -948,10 +1036,9 @@ async def get_salary_history(limit: int = 50, offset: int = 0):
                     "total_salary": float(record.total_salary) if record.total_salary else 0,
                     "total_expenditure": float(record.total_expenditure) if record.total_expenditure else 0,
                     "created_at": record.created_at.isoformat() if record.created_at else None,
-                    "updated_at": record.updated_at.isoformat() if record.updated_at else None
+                    "updated_at": record.updated_at.isoformat() if record.updated_at else None,
+                    "has_log": log_path.exists()
                 })
-
-            logger.info(f"Returning {len(history)} salary history records")
 
             return {
                 "success": True,
@@ -965,31 +1052,36 @@ async def get_salary_history(limit: int = 50, offset: int = 0):
         logger.error(f"Error in get_salary_history endpoint: {str(e)}", exc_info=True)
         raise HTTPException(status_code=500, detail=f"Internal server error: {str(e)}")
 
+
 @app.delete("/api/delete-salary/{generate_id}")
 async def delete_salary_generation(generate_id: int):
     """Delete a salary generation and all related records"""
-    logger.info(f"Delete salary generation requested for ID: {generate_id}")
-    
     try:
         with get_db() as db:
             # Delete related salary details
             db.query(EmployeeSalaryDetails).filter(
                 EmployeeSalaryDetails.generation_id == generate_id
             ).delete()
-            
-            # Delete master record
+
             db.query(GenerateSalaryMaster).filter(
                 GenerateSalaryMaster.id == generate_id
             ).delete()
-            
+
             db.commit()
-            logger.info(f"Successfully deleted salary generation ID: {generate_id}")
-            
-            return {"success": True, "message": "Salary generation deleted successfully"}
-            
+
+        # Also delete the generation-specific log file
+        log_path = get_generation_log_path(generate_id)
+        if log_path.exists():
+            log_path.unlink()
+            logger.info(f"Deleted log file for generation ID: {generate_id}")
+
+        logger.info(f"Successfully deleted salary generation ID: {generate_id}")
+        return {"success": True, "message": "Salary generation deleted successfully"}
+
     except Exception as e:
         logger.error(f"Error deleting salary generation {generate_id}: {str(e)}", exc_info=True)
         raise HTTPException(status_code=500, detail=f"Failed to delete: {str(e)}")
+
 
 @app.get("/health")
 async def health_check():
@@ -998,8 +1090,7 @@ async def health_check():
         with get_db() as db:
             from sqlalchemy import text
             db.execute(text("SELECT 1"))
-        
-        logger.debug("Health check passed")
+
         return {
             "status": "healthy",
             "timestamp": datetime.now().isoformat(),
@@ -1009,6 +1100,7 @@ async def health_check():
         logger.error(f"Health check failed: {str(e)}", exc_info=True)
         raise HTTPException(status_code=503, detail="Service unavailable")
 
+
 @app.on_event("startup")
 async def startup_event():
     """Application startup event"""
@@ -1016,7 +1108,7 @@ async def startup_event():
     logger.info("Starting Salary Generate")
     logger.info(f"Log directory: {LOG_DIR.absolute()}")
     logger.info("=" * 50)
-    
+
     try:
         with get_db() as db:
             from sqlalchemy import text
@@ -1026,6 +1118,7 @@ async def startup_event():
         logger.error(f"Database connection failed: {str(e)}", exc_info=True)
         raise
 
+
 @app.on_event("shutdown")
 async def shutdown_event():
     """Application shutdown event"""
@@ -1034,6 +1127,7 @@ async def shutdown_event():
     logger.info("=" * 50)
     engine.dispose()
     logger.info("Database connections closed")
+
 
 if __name__ == "__main__":
     import uvicorn

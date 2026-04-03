@@ -137,6 +137,7 @@
                      </a>
                      <ul class="sub-menu" aria-expanded="false">
                          <li><a href="<?php echo base_url('Admin/Generate/salary'); ?>">Generate</a></li>
+                         <li><a href="<?php echo base_url('Admin/Generate/salary_master'); ?>">Master</a></li>
                      </ul>
                  </li>
 
