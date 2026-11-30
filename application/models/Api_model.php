@@ -97,6 +97,8 @@ public function get_leads($emp_id, $search = '', $limit = 10, $offset = 0)
 			$this->db->group_end();
 		}
 
+		$this->db->order_by('t1.id', 'DESC');
+
 		$this->db->limit($limit, $offset);
 
 		$query = $this->db->get();

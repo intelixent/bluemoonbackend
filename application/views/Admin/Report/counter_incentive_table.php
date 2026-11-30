@@ -7,30 +7,32 @@
             <h5 class="text-black">
                 Site: <?php echo $site_name; ?> |
                 Total Incentive Amount: <?php
-                                        $advisor_total = 0;
-                                        foreach ($report_data as $row) {
-                                            $advisor_total += $row['total_incentive'];
-                                        }
+                    $advisor_total = 0;
+                    foreach ($report_data as $row) {
+                        $advisor_total += $row['total_incentive'];
+                    }
 
-                                        $dept_cat1_total = 0;
-                                        foreach ($department_wise_category1 as $row) {
-                                            $dept_cat1_total += $row['total_incentive'];
-                                        }
+                    $dept_cat1_total = 0;
+                    foreach ($department_wise_category1 as $row) {
+                        $dept_cat1_total += $row['total_incentive'];
+                    }
 
-                                        $dept_cat2_total = 0;
-                                        foreach ($department_wise_category2 as $row) {
-                                            $dept_cat2_total += $row['total_incentive'];
-                                        }
+                    $dept_cat2_total = 0;
+                    foreach ($department_wise_category2 as $row) {
+                        $dept_cat2_total += $row['total_incentive'];
+                    }
 
-                                        $grand_total = $advisor_total + $dept_cat1_total + $dept_cat2_total;
-
-                                        echo number_format($grand_total, 2);
-                                        ?>
+                    $grand_total = $advisor_total + $dept_cat1_total + $dept_cat2_total;
+                    echo number_format($grand_total, 2);
+                ?>
             </h5>
         </div>
         <div>
-            <a
-                class="btn btn-sm btn-success download_excel" target="_blank" data-month="<?php echo $month; ?>" data-year="<?php echo $year; ?>" data-site-id="<?php echo $site_id; ?>" href="javascript: void(0);">
+            <a class="btn btn-sm btn-success download_excel" target="_blank"
+               data-month="<?php echo $month; ?>"
+               data-year="<?php echo $year; ?>"
+               data-site-id="<?php echo $site_id; ?>"
+               href="javascript: void(0);">
                 <i class="fa fa-download"></i> Download Excel
             </a>
         </div>
@@ -56,7 +58,6 @@
 
                         if (!empty($report_data)):
                             foreach ($report_data as $row):
-                                // combine category1 + category2 counts & incentives
                                 $treatment_count = $row['category1_count'] + $row['category2_count'];
                                 $total_incentive = $row['category1_incentive'] + $row['category2_incentive'];
                                 $g_total += $treatment_count;
@@ -196,7 +197,6 @@
             </table>
 
             <?php
-            // Collect all department totals (VAS + Additives)
             $department_totals = [];
 
             foreach ($department_wise_category1 as $row) {
@@ -215,12 +215,11 @@
                 $department_totals[$dept] += $row['total_incentive'];
             }
 
-            // SM gets advisor total separately
+            // SM gets advisor total added
             $department_totals['SM'] = isset($department_totals['SM'])
                 ? $department_totals['SM'] + $advisor_total
                 : $advisor_total;
 
-            // Grand Total
             $summary_grand_total = array_sum($department_totals);
             ?>
 

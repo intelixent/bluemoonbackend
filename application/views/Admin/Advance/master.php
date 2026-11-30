@@ -218,7 +218,7 @@ $this->load->view($role . '/temp_bottom');
 
         $.ajax({
             type: 'POST',
-            url: "<?php echo base_url(); ?>Admin/Employee/add_advance",
+            url: "<?php echo base_url(); ?>Admin/Advance/add_advance",
             cache: false,
             data: data,
             beforeSend: function() {

@@ -229,10 +229,11 @@ class report extends CI_Controller
 
 		$counter_sales = $this->Pl_model->get_total_counter_sales($month, $year, $site_id);
 		$counter_tr = $this->Pl_model->get_total_counter_tr($month, $year, $site_id);
+		$site_royalty = $this->Pl_model->get_site_royalty($month, $year, $site_id);
 		$o_amount = $this->Pl_model->calculate_o_amount($month, $year, $site_id);
 		$department_amounts = $this->Pl_model->calculate_department_amounts($month, $year, $site_id);
 		$expenditures = $this->Pl_model->get_site_total_expenditure($month, $year, $site_id);
-		$site_material_value = $this->Pl_model->get_site_consumption_net_value($month, $year, $site_id);
+		$site_material_value = $this->Pl_model->get_site_consumption_gross_value($month, $year, $site_id);
 		$site_expenses = $this->Pl_model->get_site_expenses($month, $year, $site_id);
 
 		$vas_sales = $this->Pl_model->get_vas_sales($month, $year, $site_id);
@@ -247,7 +248,8 @@ class report extends CI_Controller
 			$department_amounts['sm_amount'] +
 			$department_amounts['gm_amount'] +
 			$department_amounts['acc_amount'] +
-			$site_expenses;
+			$site_expenses +
+			$site_royalty;
 
 		$balance = $hhh_amount - $total_expenses;
 
@@ -286,7 +288,7 @@ class report extends CI_Controller
 				'hhh_amount' => $hhh_amount,
 				'inn_orc' => 0,
 				'rt' => 0,
-				'royalty' => 0
+				'royalty' => floatval($site_royalty)
 			),
 			'expenses' => array(
 				'material_cost' => floatval($site_material_value),

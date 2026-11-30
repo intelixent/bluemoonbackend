@@ -52,6 +52,13 @@ class Increment_model extends CI_Model
         return $this->db->insert_id();
     }
 
+    public function update_increment($increment_id, $update_values)
+    {
+        $this->db->where('id', $increment_id);
+        $this->db->update('increment_master', $update_values);
+        return $this->db->affected_rows() > 0;
+    }
+
     public function delete_increment($increment_id)
     {
         $this->db->where('id', $increment_id);

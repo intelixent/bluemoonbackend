@@ -56,7 +56,7 @@ setlocale(LC_MONETARY, 'en_IN');
 
 /*$config['base_url'] = 'http://localhost/agfi/';*/
 
-$config['base_url'] = 'http://localhost/bluemoon_v2/';
+$config['base_url'] = 'http://localhost/bluemoon/';
 
 
 

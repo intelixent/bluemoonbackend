@@ -80,6 +80,7 @@
                          <li><a href="<?php echo base_url('Admin/Site/Request'); ?>">Request List</a></li>
                          <li><a href="<?php echo base_url('Admin/Site/Consumption'); ?>">Consumption List </a></li>
                          <li><a href="<?php echo base_url('Admin/Site/Transfer'); ?>">Transfer </a></li>
+                         <li><a href="<?php echo base_url('Admin/Counter_Sales/daily_sales'); ?>">Daily Counter Sales</a></li>
                          <li><a href="<?php echo base_url('Admin/Counter_Sales/treatment_master'); ?>">Counter Sales Treatment</a></li>
                          <li><a href="<?php echo base_url('Admin/Counter_Sales/treatment_category_master'); ?>">Counter Sales Treatment Category</a></li>
                          <li><a href="<?php echo base_url('Admin/Counter_Sales/treatment_mapping_master'); ?>">Counter Sales Treatment Mapping</a></li>
@@ -93,6 +94,7 @@
                      <ul class="sub-menu" aria-expanded="false">
                          <li><a href="<?php echo base_url('Admin/Counter/upload'); ?>">Upload</a></li>
                          <li><a href="<?php echo base_url('Admin/Counter/'); ?>">Master</a></li>
+                         <li><a href="<?php echo base_url('Admin/Counter/manual_upload'); ?>">Manual</a></li>
 
 
 
@@ -193,6 +195,7 @@
                          <li><a href="<?php echo base_url("Admin/Settings/Treatment"); ?>">Treatment</a></li>
                          <li><a href="<?php echo base_url("Admin/Settings/Treatment_category"); ?>">Treatment Category</a></li>
                          <li><a href="<?php echo base_url("Admin/Counter/mapping_master"); ?>">Counter Invoice Mapping</a></li>
+                         <li><a href="<?php echo base_url("Admin/Counter/treatment_mapping_master"); ?>">Counter Treatment Mapping</a></li>
                          <li><a href="<?php echo base_url("Admin/Counter/counter_emp"); ?>">Counter Employee</a></li>
                      </ul>
                  </li>

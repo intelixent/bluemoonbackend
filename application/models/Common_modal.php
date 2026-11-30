@@ -358,6 +358,25 @@ class Common_modal extends CI_Model
 		return $query->result();
 	}
 
+	public function get_employees_by_filter($site_id = '', $dep = '')
+	{
+		$this->db->select('t1.*');
+		$this->db->from('employee_master as t1');
+		$this->db->join('login_master as t2', "t2.emp_id = t1.emp_id");
+
+		if (!empty($site_id)) {
+			$this->db->where("FIND_IN_SET('" . trim($site_id) . "', t1.site_id) > 0");
+		}
+		if (!empty($dep)) {
+			$this->db->where('t1.department', trim($dep));
+		}
+
+		$this->db->where(array("t1.status !=" => 2));
+		$this->db->order_by("t1.name", "ASC");
+		$query = $this->db->get();
+		return $query->result();
+	}
+
 	public function list_employee()
 	{
 		$this->db->select('t1.*');

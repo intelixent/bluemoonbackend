@@ -85,8 +85,7 @@ $this->load->view($role . '/temp_bottom');
 
                 // Initialize DataTable if not already initialized
                 if (!$.fn.DataTable.isDataTable('.myTable_2')) {
-                    $(".myTable_2").DataTable({
-                    });
+                    $(".myTable_2").DataTable({});
                 }
 
                 loadera_hide();
@@ -158,6 +157,80 @@ $this->load->view($role . '/temp_bottom');
         }).then((result) => {
             if (result.isConfirmed) {
                 deleteIncrement(incrementId);
+            }
+        });
+    });
+
+    // Open Edit Modal and populate fields
+    $(document).on('click', '.edit-increment', function(e) {
+        e.preventDefault();
+
+        var id = $(this).data('id');
+        var emp_id = $(this).data('emp_id');
+        var start_month = $(this).data('start_month');
+        var start_year = $(this).data('start_year');
+        var end_month = $(this).data('end_month');
+        var end_year = $(this).data('end_year');
+        var amount = $(this).data('amount');
+        var remarks = $(this).data('remarks');
+
+        // Populate the edit modal fields
+        $('#edit_increment_id').val(id);
+        $('#edit_emp_name').val(emp_id).trigger('change'); // select2
+        $('#edit_start_month').val(start_month).trigger('change');
+        $('#edit_start_year').val(start_year).trigger('change');
+        $('#edit_end_month').val(end_month).trigger('change');
+        $('#edit_end_year').val(end_year).trigger('change');
+        $('#edit_amount').val(amount);
+        $('#edit_remarks').val(remarks);
+
+        $('#edit_modal').modal('show');
+    });
+
+    // Submit Edit Form
+    $(document).on('submit', '.edit_increment_form', function(e) {
+        e.preventDefault();
+        var data = $(this).serialize();
+
+        $.ajax({
+            type: 'POST',
+            url: "<?php echo base_url(); ?>Admin/Increment/edit_increment",
+            cache: false,
+            data: data,
+            dataType: 'json',
+            beforeSend: function() {
+                loadera_show('Updating...');
+            },
+            success: function(response) {
+                loadera_hide();
+                if (response.success) {
+                    $('#edit_modal').modal('hide');
+                    Swal.fire({
+                        icon: 'success',
+                        title: 'Updated!',
+                        text: response.message,
+                        timer: 1500,
+                        showConfirmButton: false
+                    }).then(() => {
+                        var emp_id = $('.emp_id').val();
+                        fetchIncrements(emp_id);
+                    });
+                } else {
+                    Swal.fire({
+                        icon: 'error',
+                        title: 'Error',
+                        text: response.message
+                    });
+                }
+            },
+            error: function(err) {
+                console.log(err.responseText);
+                loadera_hide();
+                Swal.fire({
+                    icon: 'error',
+                    title: 'Error',
+                    text: 'Failed to update increment.'
+                });
             }
         });
     });

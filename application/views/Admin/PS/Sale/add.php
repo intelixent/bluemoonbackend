@@ -47,7 +47,7 @@ $this->load->view($role . '/temp_top');
                             </div>
 
                             <div class="row">
-                                <div class="col-sm-6">
+                                <div class="col-sm-4">
                                     <div class="form-group">
                                         <label>Tax Type</label>
                                         <input type="text" class="form-control" id="tax_type_display" readonly>
@@ -55,10 +55,16 @@ $this->load->view($role . '/temp_top');
                                         <small class="form-text text-muted" id="tax_info"></small>
                                     </div>
                                 </div>
-                                <div class="col-sm-6">
+                                <div class="col-sm-4">
                                     <div class="form-group">
                                         <label for="invoice_no">Invoice No <span class="text-danger">*</span></label>
                                         <input type="text" class="form-control" id="invoice_no" name="invoice_no" placeholder="Enter invoice number" required>
+                                    </div>
+                                </div>
+                                <div class="col-sm-4">
+                                    <div class="form-group">
+                                        <label for="remarks">Remarks</label>
+                                        <textarea class="form-control" id="remarks" name="remarks" rows="2" placeholder="Enter remarks (optional)"></textarea>
                                     </div>
                                 </div>
                             </div>
@@ -148,7 +154,17 @@ $this->load->view($role . '/temp_top');
                                             </tr>
                                             <tr>
                                                 <td class="text-right"><strong>Round Off:</strong></td>
-                                                <td class="text-right"><span id="round_off_amount">0.00</span></td>
+                                                <td class="text-right">
+                                                    <div class="input-group" style="max-width: 200px; margin-left: auto;">
+                                                        <div class="input-group-prepend">
+                                                            <select class="form-control" id="round_off_sign" style="width:70px; border-radius:4px 0 0 4px;">
+                                                                <option value="+">+</option>
+                                                                <option value="-">-</option>
+                                                            </select>
+                                                        </div>
+                                                        <input type="number" step="0.01" min="0" class="form-control text-right" id="round_off_input" name="round_off_input" value="0" placeholder="0.00">
+                                                    </div>
+                                                </td>
                                             </tr>
                                             <tr class="table-active">
                                                 <td class="text-right"><strong>Grand Total:</strong></td>
@@ -362,7 +378,7 @@ $this->load->view($role . '/temp_bottom');
         });
 
         // Shipping charge and discount changes
-        $('#shipping_charge_input, #discount_input').on('input', function() {
+        $('#shipping_charge_input, #discount_input, #round_off_input, #round_off_sign').on('input change', function() {
             calculateTotals();
         });
 
@@ -583,16 +599,19 @@ $this->load->view($role . '/temp_bottom');
         // Calculate total after shipping and discount
         var totalAfterAdditions = subtotal + shippingCharge - discount;
 
-        // Calculate round off
-        var grandTotal = Math.round(totalAfterAdditions);
-        var roundOff = grandTotal - totalAfterAdditions;
+        // Manual round off: read sign and value from inputs
+        var roundOffValue = parseFloat($('#round_off_input').val()) || 0;
+        var roundOffSign = $('#round_off_sign').val();
+        var roundOff = (roundOffSign === '-') ? -Math.abs(roundOffValue) : Math.abs(roundOffValue);
+
+        // Grand total
+        var grandTotal = totalAfterAdditions + roundOff;
 
         // Update display
         $('#taxable_amount').text(taxableAmount.toFixed(2));
         $('#tax_breakdown_tbody').html(taxHtml);
         $('#total_tax_amount').text(totalTax.toFixed(2));
         $('#subtotal_amount').text(subtotal.toFixed(2));
-        $('#round_off_amount').text(roundOff.toFixed(2));
         $('#grand_total').text(grandTotal.toFixed(2));
 
         // Update hidden fields

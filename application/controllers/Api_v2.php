@@ -54,27 +54,30 @@ class Api_v2 extends CI_Controller
         $number = $this->db->get_where('prefix_setting', array('prefix_id' => '3'))->row()->number;
         $lead_no = $format . str_pad($number, 4, "0", STR_PAD_LEFT);
 
-        $attachment = $this->input->post('attachment');
         $attachment_filename = null;
 
-        if (!empty($attachment)) {
-            if (strpos($attachment, 'base64,') !== false) {
-                list($type, $attachment) = explode('base64,', $attachment);
+        if (!empty($_FILES['attachment']['name'])) {
+
+            $upload_path = './assets/lead/';
+
+            if (!is_dir($upload_path)) {
+                mkdir($upload_path, 0777, true);
             }
 
-            $image_data = base64_decode($attachment);
+            $new_filename = 'lead_' . uniqid() . '_' . time();
 
-            if ($image_data) {
-                $filename = 'lead_' . uniqid() . '_' . time() . '.jpg';
-                $file_path = './assets/lead/' . $filename;
+            $config['upload_path']   = $upload_path;
+            $config['allowed_types'] = 'jpg|jpeg|png|pdf|doc|docx';
+            $config['max_size']      = 5120;
+            $config['file_name']     = $new_filename;
 
-                if (!is_dir('./assets/lead/')) {
-                    mkdir('./assets/lead/', 0777, true);
-                }
+            $this->load->library('upload', $config);
 
-                if (file_put_contents($file_path, $image_data)) {
-                    $attachment_filename = $filename;
-                }
+            if ($this->upload->do_upload('attachment')) {
+                $upload_data = $this->upload->data();
+                $attachment_filename = $upload_data['file_name'];
+            } else {
+                $upload_error = $this->upload->display_errors('', '');
             }
         }
 
@@ -93,7 +96,7 @@ class Api_v2 extends CI_Controller
             'intro_by'       => $this->input->post('intro_by'),
             'assigned_to'    => $this->input->post('assigned_to'),
             'source_id'      => $this->input->post('source_id'),
-            'attachment'     => $attachment_filename, // Store the filename instead of base64
+            'attachment'     => $attachment_filename,
             'notes'          => $this->input->post('notes'),
             'created_by'     => $this->input->post('emp_id'),
             'created_at'     => date('Y-m-d H:i:s'),

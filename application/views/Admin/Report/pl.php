@@ -169,6 +169,14 @@ $this->load->view($role . '/temp_bottom');
                 } else {
                     generateReport(data);
                 }
+            },
+            error: function() {
+                loadera_hide();
+                Swal.fire({
+                    title: "Error!",
+                    text: "Failed to check existing report. Please try again.",
+                    icon: "error"
+                });
             }
         });
     });
@@ -193,12 +201,10 @@ $this->load->view($role . '/temp_bottom');
                         title: "Success!",
                         text: "Report has been generated.",
                         icon: "success",
-                        timer: 5000,
-                        showConfirmButton: false
-                    });
-                    setTimeout(function() {
+                        confirmButtonText: "OK"
+                    }).then(function() {
                         window.location.reload();
-                    }, 5000);
+                    });
                 } else {
                     Swal.fire({
                         title: "Error!",
@@ -206,6 +212,15 @@ $this->load->view($role . '/temp_bottom');
                         icon: "error"
                     });
                 }
+            },
+            error: function(xhr, status, error) {
+                loadera_hide();
+                console.error("create_report error:", status, error, xhr.responseText);
+                Swal.fire({
+                    title: "Error!",
+                    text: "Failed to start report generation. Please try again.",
+                    icon: "error"
+                });
             }
         });
     }

@@ -116,12 +116,11 @@ class Products extends CI_Controller {
 
         $emp_id=$this->session->userdata('emp_id');
 		
-		
-		
 		$login_values = array(
 			"pro_id" =>$data['pro_id'],
 			"quantity" =>$data['quantity'],
 			"type"=>"Add",
+			"notes"=>isset($data['notes']) ? trim($data['notes']) : null,
 			"created_at"=>date('Y-m-d H:i:s'),
 			"created_by"=>$emp_id,
 			);
@@ -139,12 +138,11 @@ class Products extends CI_Controller {
 
         $emp_id=$this->session->userdata('emp_id');
 		
-		
-		
 		$login_values = array(
 			"pro_id" =>$data['pro_id'],
 			"quantity" =>'-'.$data['quantity'],
 			"type"=>"Remove",
+			"notes"=>isset($data['notes']) ? trim($data['notes']) : null,
 			"created_at"=>date('Y-m-d H:i:s'),
 			"created_by"=>$emp_id,
 			);
@@ -204,5 +202,32 @@ public function stock_history()
 		echo $html_content;
 	}
 	
-	
+public function increase_all_prices()
+{
+    if ($this->session->userdata('role') != 'admin')
+        redirect(base_url(), 'refresh');
+
+    $products = $this->db->get('product_master')->result_array();
+
+    foreach ($products as $product) {
+
+        $current_price = (float) $product['price'];
+
+        $new_price = round($current_price * 1.10, 2);
+
+        $update_values = array(
+            "old_price" => $current_price,
+            "price"     => $new_price,
+        );
+
+        $this->crud_operations->updateCommon(
+            "product_master",
+            $update_values,
+            array("sno" => $product['sno'])
+        );
+    }
+
+    $this->session->set_flashdata('not', 'All product prices increased by 10% successfully');
+    redirect_back();
+}
 }

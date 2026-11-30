@@ -59,6 +59,16 @@ class Advance extends CI_Controller
 
         $insert_result = $this->Advance_model->insert_advance($insert_values);
 
+        // Send notification to MIS app
+        $emp = $this->db->get_where('employee_master', array('emp_id' => $data['emp_name']))->row();
+        $emp_name = $emp ? $emp->name : 'Employee #' . $data['emp_name'];
+        $this->load->model('Notification_model');
+        $this->Notification_model->processNotification([
+            'type_id' => 5,
+            'vars' => [number_format($data['adv_amount'], 2), $emp_name, $data['adv_date']],
+            'created_by' => $this->session->userdata('emp_id') ?: 1
+        ]);
+
         // Return JSON response instead of redirect for AJAX
         echo json_encode(array("status" => "true", "message" => "Advance added successfully"));
     }

@@ -42,7 +42,9 @@ class excel_class extends CI_Controller
 		$page_data['month'] = $_GET['month'];
 		$page_data['year'] = $_GET['year'];
 		//$page_data['plant']=$data['plant'];
+		$page_data['site_id'] = (isset($_GET['site_id']) ? $_GET['site_id'] : "");
 		$page_data['dep'] = $_GET['dep'];
+		$page_data['emp'] = (isset($_GET['emp']) ? $_GET['emp'] : "");
 		if (isset($_GET['pf_esi'])) {
 			$page_data['pf_esi'] = $_GET['pf_esi'];
 		} else {
@@ -1671,8 +1673,13 @@ class excel_class extends CI_Controller
         redirect_back();
     }
 
-	public function lead_report($emp_id = null, $lead_status_id = null, $from_date = null, $to_date = null)
-	{
+	public function lead_report()
+    {
+        $emp_id = $this->input->get('emp_id');
+        $lead_status_id = $this->input->get('lead_status_id');
+        $from_date = $this->input->get('from_date');
+        $to_date = $this->input->get('to_date');
+
 		$leads = $this->Lead_model->get_leads_excel($emp_id, $lead_status_id, $from_date, $to_date);
 
 		$objPHPExcel = new PHPExcel();
@@ -1888,7 +1895,7 @@ class excel_class extends CI_Controller
 
 		$objWriter = new PHPExcel_Writer_Excel2007($objPHPExcel);
 		header('Content-Type: application/vnd.ms-excel');
-		header('Content-Disposition: attachment;filename="HHH_Employee_Details_' . date('Y-m-d') . '.xlsx"');
+		header('Content-Disposition: attachment;filename="BLUEMOON_Employee_Details_' . date('Y-m-d') . '.xlsx"');
 		header('Cache-Control: max-age=0');
 		$objWriter->save('php://output');
 	}
@@ -2643,10 +2650,10 @@ public function download_salary_excel($generation_id)
     }
 
     $month = $generation['month'];
-    $year = $generation['year'];
+    $year  = $generation['year'];
 
-    // Get salary details
-    $this->db->select('esd.*, e.pf_status, e.emp_code');
+    $this->db->select('esd.*, e.pf_status, e.emp_code,
+                       e.bank_name, e.acc_no, e.branch_name, e.ifsc_code');
     $this->db->from('employee_salary_details esd');
     $this->db->join('employee_master e', 'e.emp_id = esd.emp_id', 'left');
     $this->db->where('esd.generation_id', $generation_id);
@@ -2660,10 +2667,10 @@ public function download_salary_excel($generation_id)
     $objPHPExcel->getProperties()->setSubject("Salary Report");
     $objPHPExcel->setActiveSheetIndex(0);
 
-    // Title
+    // Title rows — extended to AD
     $month_name = $this->month_name($month);
     $objPHPExcel->getActiveSheet()->SetCellValue('A1', 'Salary Report - ALL');
-    $objPHPExcel->getActiveSheet()->mergeCells('A1:Z1');
+    $objPHPExcel->getActiveSheet()->mergeCells('A1:AD1');
 
     $style = array(
         'alignment' => array(
@@ -2671,80 +2678,83 @@ public function download_salary_excel($generation_id)
         )
     );
 
-    $objPHPExcel->getActiveSheet()->getStyle("A1:Z1")->applyFromArray($style);
+    $objPHPExcel->getActiveSheet()->getStyle("A1:AD1")->applyFromArray($style);
 
     $objPHPExcel->getActiveSheet()->SetCellValue('A2', 'Period of - ' . $month_name . ' / ' . $year);
-    $objPHPExcel->getActiveSheet()->mergeCells('A2:Z2');
-    $objPHPExcel->getActiveSheet()->getStyle("A2:Z2")->applyFromArray($style);
+    $objPHPExcel->getActiveSheet()->mergeCells('A2:AD2');
+    $objPHPExcel->getActiveSheet()->getStyle("A2:AD2")->applyFromArray($style);
 
-    // Headers
-    $objPHPExcel->getActiveSheet()->SetCellValue('A3', 'Sl.no');
-    $objPHPExcel->getActiveSheet()->SetCellValue('B3', 'Name');
-    $objPHPExcel->getActiveSheet()->SetCellValue('C3', 'Emp. Code');
-    $objPHPExcel->getActiveSheet()->SetCellValue('D3', 'Gross Salary');
-    $objPHPExcel->getActiveSheet()->SetCellValue('E3', 'Per Day Salary');
-    $objPHPExcel->getActiveSheet()->SetCellValue('F3', 'Total Days in Month');
-    $objPHPExcel->getActiveSheet()->SetCellValue('G3', 'Total Working Days');
-    $objPHPExcel->getActiveSheet()->SetCellValue('H3', 'LOP');
-    $objPHPExcel->getActiveSheet()->SetCellValue('I3', 'Extra Working');
-    $objPHPExcel->getActiveSheet()->SetCellValue('J3', 'Ea. Gross Amount');
-    $objPHPExcel->getActiveSheet()->SetCellValue('K3', 'Basic');
-    $objPHPExcel->getActiveSheet()->SetCellValue('L3', 'Employee PF');
-    $objPHPExcel->getActiveSheet()->SetCellValue('M3', 'Employer PF');
-    $objPHPExcel->getActiveSheet()->SetCellValue('N3', 'Employee ESI');
-    $objPHPExcel->getActiveSheet()->SetCellValue('O3', 'Employer ESI');
-    $objPHPExcel->getActiveSheet()->SetCellValue('P3', 'PF');
-    $objPHPExcel->getActiveSheet()->SetCellValue('Q3', 'ESI');
-    $objPHPExcel->getActiveSheet()->SetCellValue('R3', 'CTC Amount');
-    $objPHPExcel->getActiveSheet()->SetCellValue('S3', 'Extra Amount (Sunday + Holiday)');
-    $objPHPExcel->getActiveSheet()->SetCellValue('T3', 'Advance');
-    $objPHPExcel->getActiveSheet()->SetCellValue('U3', 'OT Amount');
-    $objPHPExcel->getActiveSheet()->SetCellValue('V3', 'OT Hrs');
-    $objPHPExcel->getActiveSheet()->SetCellValue('W3', 'ORB');
-    $objPHPExcel->getActiveSheet()->SetCellValue('X3', 'Increment');
-    $objPHPExcel->getActiveSheet()->SetCellValue('Y3', 'F. Salary');
-    $objPHPExcel->getActiveSheet()->SetCellValue('Z3', 'Company Expenditure');
+    // Headers — A through Z (existing) + AA–AD (new bank detail columns)
+    $objPHPExcel->getActiveSheet()->SetCellValue('A3',  'Sl.no');
+    $objPHPExcel->getActiveSheet()->SetCellValue('B3',  'Name');
+    $objPHPExcel->getActiveSheet()->SetCellValue('C3',  'Emp. Code');
+    $objPHPExcel->getActiveSheet()->SetCellValue('D3',  'Gross Salary');
+    $objPHPExcel->getActiveSheet()->SetCellValue('E3',  'Per Day Salary');
+    $objPHPExcel->getActiveSheet()->SetCellValue('F3',  'Total Days in Month');
+    $objPHPExcel->getActiveSheet()->SetCellValue('G3',  'Total Working Days');
+    $objPHPExcel->getActiveSheet()->SetCellValue('H3',  'LOP');
+    $objPHPExcel->getActiveSheet()->SetCellValue('I3',  'Extra Working');
+    $objPHPExcel->getActiveSheet()->SetCellValue('J3',  'Ea. Gross Amount');
+    $objPHPExcel->getActiveSheet()->SetCellValue('K3',  'Basic');
+    $objPHPExcel->getActiveSheet()->SetCellValue('L3',  'Employee PF');
+    $objPHPExcel->getActiveSheet()->SetCellValue('M3',  'Employer PF');
+    $objPHPExcel->getActiveSheet()->SetCellValue('N3',  'Employee ESI');
+    $objPHPExcel->getActiveSheet()->SetCellValue('O3',  'Employer ESI');
+    $objPHPExcel->getActiveSheet()->SetCellValue('P3',  'PF');
+    $objPHPExcel->getActiveSheet()->SetCellValue('Q3',  'ESI');
+    $objPHPExcel->getActiveSheet()->SetCellValue('R3',  'CTC Amount');
+    $objPHPExcel->getActiveSheet()->SetCellValue('S3',  'Extra Amount (Sunday + Holiday)');
+    $objPHPExcel->getActiveSheet()->SetCellValue('T3',  'Advance');
+    $objPHPExcel->getActiveSheet()->SetCellValue('U3',  'OT Amount');
+    $objPHPExcel->getActiveSheet()->SetCellValue('V3',  'OT Hrs');
+    $objPHPExcel->getActiveSheet()->SetCellValue('W3',  'ORB');
+    $objPHPExcel->getActiveSheet()->SetCellValue('X3',  'Increment');
+    $objPHPExcel->getActiveSheet()->SetCellValue('Y3',  'F. Salary');
+    $objPHPExcel->getActiveSheet()->SetCellValue('Z3',  'Company Expenditure');
+    $objPHPExcel->getActiveSheet()->SetCellValue('AA3', 'Bank Name');
+    $objPHPExcel->getActiveSheet()->SetCellValue('AB3', 'Account No');
+    $objPHPExcel->getActiveSheet()->SetCellValue('AC3', 'Branch');
+    $objPHPExcel->getActiveSheet()->SetCellValue('AD3', 'IFSC Code');
 
     $i = 4;
     $j = 1;
 
-    $query_date = $year . '-' . $month . '-01';
+    $query_date    = $year . '-' . $month . '-01';
     $numberof_days = cal_days_in_month(CAL_GREGORIAN, $month, $year);
 
-    // Calculate totals
+    // Totals accumulators
     $g_exp = $g_gross = $g_salary = $g_ctc = $g_ot = $g_advance = $g_extra = $g_orb = $g_inc = 0;
 
     foreach ($salary_details as $detail) {
-        $gross = $detail['gross_salary'];
+        $gross        = $detail['gross_salary'];
         $per_day_gross = $gross / $numberof_days;
-        
-        // Calculate Basic and PF/ESI components
+
         $basic = $detail['ea_gross_amount'] / 2;
-        
+
         if ($detail['pf_status'] == 1) {
-            $employee_pf = (12 / 100) * $basic;
-            $employer_pf = (13 / 100) * $basic;
+            $employee_pf  = (12   / 100) * $basic;
+            $employer_pf  = (13   / 100) * $basic;
             $employee_esi = (0.75 / 100) * $detail['ea_gross_amount'];
             $employer_esi = (3.25 / 100) * $detail['ea_gross_amount'];
-            $total_pf = round($employee_pf + $employer_pf);
-            $total_esi = round($employee_esi + $employer_esi);
+            $total_pf     = round($employee_pf  + $employer_pf);
+            $total_esi    = round($employee_esi + $employer_esi);
         } else {
             $employee_pf = $employer_pf = $employee_esi = $employer_esi = $total_pf = $total_esi = 0;
-            $basic = 0;
+            $basic       = 0;
         }
 
         // Accumulate totals
-        $g_exp += $detail['company_expenditure'];
-        $g_gross += $detail['ea_gross_amount'];
-        $g_salary += $detail['final_salary'];
-        $g_ctc += $detail['ctc_amount'];
-        $g_ot += $detail['ot_amount'];
+        $g_exp     += $detail['company_expenditure'];
+        $g_gross   += $detail['ea_gross_amount'];
+        $g_salary  += $detail['final_salary'];
+        $g_ctc     += $detail['ctc_amount'];
+        $g_ot      += $detail['ot_amount'];
         $g_advance += $detail['advance'];
-        $g_extra += $detail['extra_amount'];
-        $g_orb += $detail['orb'];
-        $g_inc += $detail['increment'];
+        $g_extra   += $detail['extra_amount'];
+        $g_orb     += $detail['orb'];
+        $g_inc     += $detail['increment'];
 
-        // Set Excel values
+        // Existing columns
         $objPHPExcel->getActiveSheet()->SetCellValue('A' . $i, $j);
         $objPHPExcel->getActiveSheet()->SetCellValue('B' . $i, $detail['name']);
         $objPHPExcel->getActiveSheet()->SetCellValue('C' . $i, $detail['emp_code']);
@@ -2771,6 +2781,15 @@ public function download_salary_excel($generation_id)
         $objPHPExcel->getActiveSheet()->SetCellValue('X' . $i, $detail['increment']);
         $objPHPExcel->getActiveSheet()->SetCellValue('Y' . $i, $detail['final_salary']);
         $objPHPExcel->getActiveSheet()->SetCellValue('Z' . $i, $detail['company_expenditure']);
+        $objPHPExcel->getActiveSheet()->SetCellValue('AA' . $i, $detail['bank_name']   ?? '');
+        $objPHPExcel->getActiveSheet()->SetCellValue('AB' . $i, $detail['acc_no']      ?? '');
+        $objPHPExcel->getActiveSheet()->SetCellValue('AC' . $i, $detail['branch_name'] ?? '');
+        $objPHPExcel->getActiveSheet()->SetCellValue('AD' . $i, $detail['ifsc_code']   ?? '');
+
+        // Force account number to be treated as text to preserve leading zeros
+        $objPHPExcel->getActiveSheet()->getStyle('AB' . $i)
+            ->getNumberFormat()
+            ->setFormatCode(PHPExcel_Style_NumberFormat::FORMAT_TEXT);
 
         $j++;
         $i++;
@@ -2779,10 +2798,10 @@ public function download_salary_excel($generation_id)
     // Totals row
     $last_row = $objPHPExcel->getActiveSheet()->getHighestRow() + 1;
 
-    $objPHPExcel->getActiveSheet()->getStyle('A' . $last_row . ':Z' . $last_row)->applyFromArray(
+    $objPHPExcel->getActiveSheet()->getStyle('A' . $last_row . ':AD' . $last_row)->applyFromArray(
         array(
             'fill' => array(
-                'type' => PHPExcel_Style_Fill::FILL_SOLID,
+                'type'  => PHPExcel_Style_Fill::FILL_SOLID,
                 'color' => array('rgb' => 'fbbc05')
             )
         )
@@ -2809,10 +2828,16 @@ public function download_salary_excel($generation_id)
     $objPHPExcel->getActiveSheet()->SetCellValue('X' . $last_row, $g_inc);
     $objPHPExcel->getActiveSheet()->SetCellValue('Y' . $last_row, $g_salary);
     $objPHPExcel->getActiveSheet()->SetCellValue('Z' . $last_row, $g_exp);
+    $objPHPExcel->getActiveSheet()->SetCellValue('AA' . $last_row, '');
+    $objPHPExcel->getActiveSheet()->SetCellValue('AB' . $last_row, '');
+    $objPHPExcel->getActiveSheet()->SetCellValue('AC' . $last_row, '');
+    $objPHPExcel->getActiveSheet()->SetCellValue('AD' . $last_row, '');
 
-    // Auto-size columns
-    foreach (range('A', 'Z') as $col) {
+    // Auto-size all columns A–AD
+    $col = 'A';
+    while ($col !== 'AE') {
         $objPHPExcel->getActiveSheet()->getColumnDimension($col)->setAutoSize(true);
+        $col++;
     }
 
     $objWriter = new PHPExcel_Writer_Excel2007($objPHPExcel);
@@ -2830,14 +2855,18 @@ public function download_sales_excel()
 {
     $data = $_GET;
     $page_data['customer_id'] = isset($data['customer_id']) ? $data['customer_id'] : null;
-    $page_data['from_date'] = isset($data['from_date']) ? $data['from_date'] : date('Y-m-d');
-    $page_data['to_date'] = isset($data['to_date']) ? $data['to_date'] : date('Y-m-d');
+    $page_data['from_date']   = isset($data['from_date']) ? $data['from_date'] : date('Y-m-d');
+    $page_data['to_date']     = isset($data['to_date']) ? $data['to_date'] : date('Y-m-d');
 
-    $list_sales = $this->Sale_model->get_sales($page_data['customer_id'], $page_data['from_date'], $page_data['to_date']);
+    $list_sales = $this->Sale_model->get_sales(
+        $page_data['customer_id'],
+        $page_data['from_date'],
+        $page_data['to_date']
+    );
 
-	usort($list_sales, function ($a, $b) {
-		return strtotime($a['sale_date']) <=> strtotime($b['sale_date']);
-	});
+    usort($list_sales, function ($a, $b) {
+        return strtotime($a['sale_date']) <=> strtotime($b['sale_date']);
+    });
 
     $objPHPExcel = new PHPExcel();
     $objPHPExcel->getProperties()->setCreator("Sales System");
@@ -2846,10 +2875,12 @@ public function download_sales_excel()
     $objPHPExcel->getProperties()->setSubject("Sales Report");
     $objPHPExcel->setActiveSheetIndex(0);
 
+    $sheet = $objPHPExcel->getActiveSheet();
+
     // Title
-    $objPHPExcel->getActiveSheet()->SetCellValue('A1', 'Sales Report');
-    $objPHPExcel->getActiveSheet()->mergeCells('A1:G1');
-    
+    $sheet->SetCellValue('A1', 'Sales Report');
+    $sheet->mergeCells('A1:I1');
+
     $style = array(
         'alignment' => array(
             'horizontal' => PHPExcel_Style_Alignment::HORIZONTAL_CENTER,
@@ -2858,25 +2889,27 @@ public function download_sales_excel()
             'bold' => true,
         )
     );
-    
-    $objPHPExcel->getActiveSheet()->getStyle("A1:G1")->applyFromArray($style);
+
+    $sheet->getStyle("A1:I1")->applyFromArray($style);
 
     // Date Range
     $from_date_formatted = date('d-m-Y', strtotime($page_data['from_date']));
-    $to_date_formatted = date('d-m-Y', strtotime($page_data['to_date']));
-    
-    $objPHPExcel->getActiveSheet()->SetCellValue('A2', 'Period: ' . $from_date_formatted . ' to ' . $to_date_formatted);
-    $objPHPExcel->getActiveSheet()->mergeCells('A2:G2');
-    $objPHPExcel->getActiveSheet()->getStyle("A2:G2")->applyFromArray($style);
+    $to_date_formatted   = date('d-m-Y', strtotime($page_data['to_date']));
+
+    $sheet->SetCellValue('A2', 'Period: ' . $from_date_formatted . ' to ' . $to_date_formatted);
+    $sheet->mergeCells('A2:I2');
+    $sheet->getStyle("A2:I2")->applyFromArray($style);
 
     // Headers
-    $objPHPExcel->getActiveSheet()->SetCellValue('A3', '#');
-    $objPHPExcel->getActiveSheet()->SetCellValue('B3', 'Sale No');
-    $objPHPExcel->getActiveSheet()->SetCellValue('C3', 'Sale Date');
-    $objPHPExcel->getActiveSheet()->SetCellValue('D3', 'Customer');
-    $objPHPExcel->getActiveSheet()->SetCellValue('E3', 'Product Count');
-    $objPHPExcel->getActiveSheet()->SetCellValue('F3', 'Total Amount');
-    $objPHPExcel->getActiveSheet()->SetCellValue('G3', 'P/L Amount');
+    $sheet->SetCellValue('A3', '#');
+    $sheet->SetCellValue('B3', 'Sale No');
+    $sheet->SetCellValue('C3', 'Sale Date');
+    $sheet->SetCellValue('D3', 'Customer');
+    $sheet->SetCellValue('E3', 'Product Count');
+    $sheet->SetCellValue('F3', 'Expense');
+    $sheet->SetCellValue('G3', 'Incentive');
+    $sheet->SetCellValue('H3', 'Total Amount');
+    $sheet->SetCellValue('I3', 'P/L Amount');
 
     // Header styling
     $headerStyle = array(
@@ -2890,78 +2923,103 @@ public function download_sales_excel()
         ),
         'alignment' => array(
             'horizontal' => PHPExcel_Style_Alignment::HORIZONTAL_CENTER,
-            'vertical' => PHPExcel_Style_Alignment::VERTICAL_CENTER
+            'vertical'   => PHPExcel_Style_Alignment::VERTICAL_CENTER
         )
     );
 
-    $objPHPExcel->getActiveSheet()->getStyle('A3:G3')->applyFromArray($headerStyle);
+    $sheet->getStyle('A3:I3')->applyFromArray($headerStyle);
 
     // Data rows
     $i = 4;
     $j = 1;
 
-    foreach ($list_sales as $sale):
-        $pl_amount = floatval($sale['pl_amount']);
-        $pl_sign = $pl_amount >= 0 ? '+' : '';
+    $total_expense   = 0;
+    $total_incentive = 0;
+    $total_amount    = 0;
+    $total_pl        = 0;
+
+    foreach ($list_sales as $sale) {
         $sale_date = date('d-m-Y', strtotime($sale['sale_date']));
 
-        $objPHPExcel->getActiveSheet()->SetCellValue('A' . $i, $j);
-        $objPHPExcel->getActiveSheet()->SetCellValue('B' . $i, $sale['sale_no']);
-        $objPHPExcel->getActiveSheet()->SetCellValue('C' . $i, $sale_date);
-        $objPHPExcel->getActiveSheet()->SetCellValue('D' . $i, $sale['customer_name']);
-        $objPHPExcel->getActiveSheet()->SetCellValue('E' . $i, $sale['product_count']);
-        $objPHPExcel->getActiveSheet()->SetCellValue('F' . $i, $sale['total_amount']);
-        $objPHPExcel->getActiveSheet()->SetCellValue('G' . $i, $pl_amount);
+        $expense   = floatval($sale['expense_amount'] ?? 0);
+        $incentive = floatval($sale['incentive_amount'] ?? 0);
+        $amount    = floatval($sale['total_amount'] ?? 0);
+        $pl_amount = floatval($sale['pl_amount'] ?? 0);
 
-        // Color code P/L Amount (green for positive, red for negative)
+        $sheet->SetCellValue('A' . $i, $j);
+        $sheet->SetCellValue('B' . $i, $sale['sale_no']);
+        $sheet->SetCellValue('C' . $i, $sale_date);
+        $sheet->SetCellValue('D' . $i, $sale['customer_name']);
+        $sheet->SetCellValue('E' . $i, $sale['product_count']);
+        $sheet->SetCellValue('F' . $i, $expense);
+        $sheet->SetCellValue('G' . $i, $incentive);
+        $sheet->SetCellValue('H' . $i, $amount);
+        $sheet->SetCellValue('I' . $i, $pl_amount);
+
+        // P/L color code
         $plCellStyle = array(
             'fill' => array(
-                'type' => PHPExcel_Style_Fill::FILL_SOLID,
+                'type'  => PHPExcel_Style_Fill::FILL_SOLID,
                 'color' => array('rgb' => $pl_amount >= 0 ? 'C6EFCE' : 'FFC7CE')
             ),
             'font' => array(
                 'color' => array('rgb' => $pl_amount >= 0 ? '006100' : '9C0006')
             )
         );
-        $objPHPExcel->getActiveSheet()->getStyle('G' . $i)->applyFromArray($plCellStyle);
+        $sheet->getStyle('I' . $i)->applyFromArray($plCellStyle);
+
+        $total_expense   += $expense;
+        $total_incentive += $incentive;
+        $total_amount    += $amount;
+        $total_pl        += $pl_amount;
 
         $j++;
         $i++;
-    endforeach;
+    }
 
     // Total row
-	$total_row = $i;
+    $total_row = $i;
 
-	// Calculate total amount
-	$total_amount = 0;
-	foreach ($list_sales as $sale):
-		$total_amount += floatval($sale['total_amount']);
-	endforeach;
+    $sheet->getStyle('A' . $total_row . ':I' . $total_row)->applyFromArray(
+        array(
+            'fill' => array(
+                'type'  => PHPExcel_Style_Fill::FILL_SOLID,
+                'color' => array('rgb' => 'FFF2CC')
+            ),
+            'font' => array(
+                'bold' => true
+            )
+        )
+    );
 
-	$objPHPExcel->getActiveSheet()->getStyle('A' . $total_row . ':G' . $total_row)->applyFromArray(
-		array(
-			'fill' => array(
-				'type' => PHPExcel_Style_Fill::FILL_SOLID,
-				'color' => array('rgb' => 'FFF2CC')
-			),
-			'font' => array(
-				'bold' => true
-			)
-		)
-	);
+    $sheet->SetCellValue('A' . $total_row, 'Total');
+    $sheet->mergeCells('A' . $total_row . ':E' . $total_row);
+    $sheet->SetCellValue('F' . $total_row, $total_expense);
+    $sheet->SetCellValue('G' . $total_row, $total_incentive);
+    $sheet->SetCellValue('H' . $total_row, $total_amount);
+    $sheet->SetCellValue('I' . $total_row, $total_pl);
 
-	$objPHPExcel->getActiveSheet()->SetCellValue('A' . $total_row, 'Total');
-	$objPHPExcel->getActiveSheet()->mergeCells('A' . $total_row . ':E' . $total_row);
-	$objPHPExcel->getActiveSheet()->SetCellValue('F' . $total_row, $total_amount);
+    // Format P/L with + and - sign
+    $signedFormat = '+#,##0.00;-#,##0.00;0.00';
+    $sheet->getStyle('I4:I' . $total_row)
+        ->getNumberFormat()
+        ->setFormatCode($signedFormat);
+
+    // Optional: normal number format for amount columns
+    $sheet->getStyle('F4:H' . $total_row)
+        ->getNumberFormat()
+        ->setFormatCode('#,##0.00');
 
     // Column width
-    $objPHPExcel->getActiveSheet()->getColumnDimension('A')->setWidth(8);
-    $objPHPExcel->getActiveSheet()->getColumnDimension('B')->setWidth(15);
-    $objPHPExcel->getActiveSheet()->getColumnDimension('C')->setWidth(15);
-    $objPHPExcel->getActiveSheet()->getColumnDimension('D')->setWidth(20);
-    $objPHPExcel->getActiveSheet()->getColumnDimension('E')->setWidth(15);
-    $objPHPExcel->getActiveSheet()->getColumnDimension('F')->setWidth(15);
-    $objPHPExcel->getActiveSheet()->getColumnDimension('G')->setWidth(15);
+    $sheet->getColumnDimension('A')->setWidth(8);
+    $sheet->getColumnDimension('B')->setWidth(15);
+    $sheet->getColumnDimension('C')->setWidth(15);
+    $sheet->getColumnDimension('D')->setWidth(20);
+    $sheet->getColumnDimension('E')->setWidth(15);
+    $sheet->getColumnDimension('F')->setWidth(15);
+    $sheet->getColumnDimension('G')->setWidth(15);
+    $sheet->getColumnDimension('H')->setWidth(15);
+    $sheet->getColumnDimension('I')->setWidth(15);
 
     $objWriter = new PHPExcel_Writer_Excel2007($objPHPExcel);
 

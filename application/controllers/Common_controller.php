@@ -35,8 +35,13 @@ class Common_controller extends CI_Controller
 	public function get_employee_by_dep()
 	{
 		$dep = $this->input->post('dep');
+		$site_id = $this->input->post('site_id');
 
-		$employees = $this->Common_modal->get_resellers_by_city($dep);
+		if (!empty($site_id) || !empty($dep)) {
+			$employees = $this->Common_modal->get_employees_by_filter($site_id, $dep);
+		} else {
+			$employees = $this->Common_modal->get_resellers_by_city($dep);
+		}
 
 		$options = '<option value="">Choose Employee</option>';
 		foreach ($employees as $employee) {

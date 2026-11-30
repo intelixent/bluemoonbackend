@@ -82,7 +82,8 @@ $this->load->view($role . '/temp_bottom');
     $('.datepicker').bootstrapMaterialDatePicker({
       weekStart: 0,
       time: false,
-      format: 'YYYY-MM-DD'
+      format: 'YYYY-MM-DD',
+      maxDate: new Date()
     });
 
     <?php if ($this->session->flashdata('not')) { ?>
@@ -107,6 +108,16 @@ $this->load->view($role . '/temp_bottom');
 
     if (!date) {
       toastr.error('Please select a date');
+      return false;
+    }
+
+    var today = new Date();
+    today.setHours(0, 0, 0, 0);
+    var selectedDate = new Date(date);
+    selectedDate.setHours(0, 0, 0, 0);
+
+    if (selectedDate > today) {
+      toastr.error('Attendance cannot be added for a future date');
       return false;
     }
 
@@ -137,7 +148,7 @@ $this->load->view($role . '/temp_bottom');
         $('.btn-info').prop('disabled', false);
 
         if (response.status === 'success') {
-          toastr.success(response.message);          
+          toastr.success(response.message);
           location.reload();
         } else {
           toastr.error(response.message);
@@ -146,7 +157,7 @@ $this->load->view($role . '/temp_bottom');
       error: function(xhr, status, error) {
         loadera_hide();
         $('.btn-info').prop('disabled', false);
-        
+
         console.error('Error:', xhr.responseText);
         toastr.error('An error occurred while saving attendance. Please try again.');
       }

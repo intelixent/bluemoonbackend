@@ -74,11 +74,13 @@ class Counter_Sales extends CI_Controller
     public function treatment_update()
     {
         $data = $_POST;
+        $treatment_id = !empty($data['treatment_id']) ? $data['treatment_id'] : (!empty($data['id']) ? $data['id'] : null);
         $update_values = array(
             "treatment_category_id" => $data['treatment_category_id'],
             "name" => $data['name'],
         );
-        $result = $this->crud_operations->updateCommon("counter_sales_treatment", $update_values, array("treatment_category_id" => $data['treatment_category_id']));
+        $result = $this->crud_operations->updateCommon("counter_sales_treatment", $update_values, array("id" => $treatment_id));
+        $this->session->set_flashdata('not', 'Treatment updated successfully');
 
         redirect_back();
     }
@@ -346,5 +348,103 @@ class Counter_Sales extends CI_Controller
         }
 
         echo json_encode(['status' => true]);
+    }
+    
+    // ── Daily Counter Sales ──────────────────────────────────────────────────
+
+    public function daily_sales()
+    {
+        if ($this->session->userdata('role') != 'admin')
+            redirect(base_url(), 'refresh');
+
+        $page_data['page_name']   = 'Daily Counter Sales';
+        $page_data['page_title']  = 'Daily Counter Sales';
+        $page_data['active_menu'] = 'Site';
+        $page_data['role']        = ucfirst($this->session->userdata('role'));
+        $page_data['list_active_sites'] = $this->Common_modal->site_master();
+
+        $this->load->view(ucfirst($this->session->userdata('role')) . '/Counter_Sales/daily_sales', $page_data);
+    }
+
+    public function get_daily_sales_table()
+    {
+        $site_id = $this->input->post('site_id');
+        $date    = $this->input->post('date');
+
+        if (empty($site_id) || empty($date)) {
+            echo '<div class="alert alert-warning">Please select both Site and Date.</div>';
+            return;
+        }
+
+        $page_data['site_id']            = $site_id;
+        $page_data['date']               = $date;
+        $page_data['site_name']          = $this->Counter_sales_model->get_site_name($site_id);
+        $page_data['sales_items']        = $this->Counter_sales_model->get_daily_sales_details($site_id, $date);
+        $page_data['mapped_treatments']  = $this->Counter_sales_model->get_site_mapped_treatments($site_id);
+
+        $html = $this->load->view('Admin/Counter_Sales/daily_sales_table', $page_data, true);
+        echo $html;
+    }
+
+    public function add_treatment_modal()
+    {
+        $site_id = $this->input->post('site_id');
+        $page_data['mapped_treatments'] = $this->Counter_sales_model->get_site_mapped_treatments($site_id);
+
+        $html = $this->load->view('Admin/Counter_Sales/daily_sales_treatment_add', $page_data, true);
+        echo $html;
+    }
+
+    public function daily_sales_treatment_add()
+    {
+        $this->add_treatment_modal();
+    }
+
+    public function save_daily_sales()
+    {
+        $raw  = file_get_contents('php://input');
+        $body = json_decode($raw, true);
+
+        if (json_last_error() === JSON_ERROR_NONE && is_array($body)) {
+            $site_id = isset($body['site_id']) ? $body['site_id'] : null;
+            $date    = isset($body['date'])    ? $body['date']    : null;
+            $items   = isset($body['items'])   ? $body['items']   : [];
+        } else {
+            $site_id = $this->input->post('site_id');
+            $date    = $this->input->post('date');
+            $items   = $this->input->post('items') ?: [];
+        }
+
+        if (empty($site_id) || empty($date)) {
+            echo json_encode(['status' => 'error', 'message' => 'Site and Date are required.']);
+            return;
+        }
+
+        $user_id = $this->session->userdata('emp_id') ?: 1;
+        $result  = $this->Counter_sales_model->save_daily_sales($site_id, $date, $items, $user_id);
+
+        if ($result) {
+            // Send notification to MIS app
+            $site = $this->db->get_where('site_master', ['site_id' => $site_id])->row();
+            $site_name = $site ? $site->site_name : 'Site #' . $site_id;
+            $emp = $this->db->get_where('employee_master', ['emp_id' => $user_id])->row();
+            $emp_name = $emp ? $emp->name : 'Admin';
+            $total_amount = 0;
+            if (!empty($items)) {
+                foreach ($items as $item) {
+                    $total_amount += (float)(isset($item['amount']) ? $item['amount'] : 0);
+                }
+            }
+            $this->load->model('Notification_model');
+            $this->Notification_model->processNotification([
+                'type_id' => 4,
+                'vars' => [$site_name, $date, number_format($total_amount, 2), $emp_name],
+                'created_by' => $user_id ?: 1
+            ]);
+
+            echo json_encode(['status' => 'success', 'message' => 'Daily counter sales saved successfully.']);
+        } else {
+            echo json_encode(['status' => 'error', 'message' => 'Failed to save daily counter sales.']);
+        }
     }
 }

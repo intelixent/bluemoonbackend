@@ -67,9 +67,22 @@
                             </thead>
                             <tbody>
                                 <?php foreach ($departments as $department): ?>
-                                    <?php if ($department['name'] == 'Body Shop'): ?>
+                                    <?php if (strcasecmp($department['name'], 'Body Shop') === 0): ?>
                                         <?php foreach ($categories as $category): ?>
-                                            <?php if ($category['name'] == 'Body shop'): ?>
+                                            <?php if (strcasecmp($category['name'], 'Body shop') === 0): ?>
+                                                <tr>
+                                                    <td><?php echo $department['name']; ?></td>
+                                                    <td><?php echo $category['name']; ?></td>
+                                                    <td>
+                                                        <input type="number" step="0.01" class="form-control" value="0"
+                                                            name="percentage[<?php echo $department['id']; ?>][<?php echo $category['id']; ?>]">
+                                                    </td>
+                                                </tr>
+                                            <?php endif; ?>
+                                        <?php endforeach; ?>
+                                    <?php elseif (strcasecmp($department['name'], 'Water Wash') === 0): ?>
+                                        <?php foreach ($categories as $category): ?>
+                                            <?php if (strcasecmp($category['name'], 'Water Wash') === 0): ?>
                                                 <tr>
                                                     <td><?php echo $department['name']; ?></td>
                                                     <td><?php echo $category['name']; ?></td>
@@ -82,7 +95,7 @@
                                         <?php endforeach; ?>
                                     <?php else: ?>
                                         <?php foreach ($categories as $category): ?>
-                                            <?php if ($category['name'] != 'Body shop'): ?>
+                                            <?php if (strcasecmp($category['name'], 'Body shop') !== 0 && strcasecmp($category['name'], 'Water Wash') !== 0): ?>
                                                 <tr>
                                                     <td><?php echo $department['name']; ?></td>
                                                     <td><?php echo $category['name']; ?></td>

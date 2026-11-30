@@ -127,9 +127,9 @@ $this->load->view($role . '/temp_bottom');
         var isValid = true;
 
         var requiredFields = [
-            'company_id', 'name', 'mobile_number', 'address',
-            'contact_person', 'designation', 'city_id',
-            'district_id', 'state_id', 'assigned_to', 'notes', 'attachment'
+            'name', 'mobile_number', 'address',
+            'contact_person', 'city_id',
+            'district_id', 'state_id', 'assigned_to'
         ];
 
         requiredFields.forEach(function(fieldId) {
@@ -322,9 +322,9 @@ $this->load->view($role . '/temp_bottom');
         var isValid = true;
 
         var requiredFields = [
-            'company_id', 'name', 'mobile_number', 'address',
-            'contact_person', 'designation', 'city_id',
-            'district_id', 'state_id', 'assigned_to', 'notes'
+            'name', 'mobile_number', 'address',
+            'contact_person', 'city_id',
+            'district_id', 'state_id', 'assigned_to'
         ];
 
         requiredFields.forEach(function(fieldId) {

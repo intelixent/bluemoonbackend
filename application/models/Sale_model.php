@@ -55,6 +55,8 @@ class Sale_model extends CI_Model
 
         foreach ($sales as &$sale) {
             $pl_data = $this->calculate_sale_pl($sale['id']);
+            $sale['expense_amount'] = floatval($sale['shipping_charge']);
+            $sale['incentive_amount'] = $pl_data['total_incentive'];
             $sale['pl_amount'] = $pl_data['final_pl_amount'];
         }
 
@@ -262,12 +264,14 @@ class Sale_model extends CI_Model
         $sale = $this->get_sale_by_id($sale_id);
 
         $this->db->select('
-            t1.*,
-            t2.name as product_name,
-            t3.batch_no,
-            t4.amount as purchase_unit_cost,
-            t4.tax_percentage as purchase_tax_percentage
-        ');
+        t1.*,
+        t2.name as product_name,
+        t3.purchase_no,
+        t3.batch_no,
+        t3.id as purchase_id,
+        t4.amount as purchase_unit_cost,
+        t4.tax_percentage as purchase_tax_percentage
+    ');
         $this->db->from('ps_sale_detail_master as t1');
         $this->db->join('ps_product_master as t2', 't2.id = t1.product_id', 'left');
         $this->db->join('ps_purchase_master as t3', 't3.id = t1.batch_id', 'left');
@@ -281,21 +285,36 @@ class Sale_model extends CI_Model
         $sale_details = $this->db->get()->result_array();
 
         $total_purchase_cost = 0;
-        $total_sale_amount = 0;
-        $total_incentive = 0;
+        $total_sale_amount   = 0;
+        $total_incentive     = 0;
+        $items                = [];
 
         foreach ($sale_details as $detail) {
             $quantity = floatval($detail['quantity']);
 
-            $purchase_cost = floatval($detail['purchase_unit_cost']) * $quantity;
+            $purchase_unit_cost = floatval($detail['purchase_unit_cost']);
+            $purchase_cost      = $purchase_unit_cost * $quantity;
 
             $sale_amount_without_tax = floatval($detail['line_total']);
+            $sale_unit_price = $quantity > 0 ? ($sale_amount_without_tax / $quantity) : 0;
 
             $incentive = floatval($detail['employee_incentive_amount']);
 
             $total_purchase_cost += $purchase_cost;
-            $total_sale_amount += $sale_amount_without_tax;
-            $total_incentive += $incentive;
+            $total_sale_amount   += $sale_amount_without_tax;
+            $total_incentive     += $incentive;
+
+            $items[] = [
+                'product_name'        => $detail['product_name'],
+                'purchase_no'         => $detail['purchase_no'],   // <-- new, distinct from batch_no
+                'batch_no'            => $detail['batch_no'],
+                'quantity'             => $quantity,
+                'purchase_unit_cost'   => $purchase_unit_cost,
+                'purchase_total_cost'  => $purchase_cost,
+                'sale_unit_price'      => $sale_unit_price,
+                'sale_total_amount'    => $sale_amount_without_tax,
+                'item_difference'      => $sale_amount_without_tax - $purchase_cost,
+            ];
         }
 
         $difference = $total_sale_amount - $total_purchase_cost;
@@ -309,15 +328,16 @@ class Sale_model extends CI_Model
         $round_off_amount = $rounded_net_value - $net_value;
 
         return [
+            'items'               => $items,
             'total_purchase_cost' => $total_purchase_cost,
-            'total_sale_amount' => $total_sale_amount,
-            'difference' => $difference,
-            'shipping_charge' => $shipping_charge,
-            'discount' => $discount,
-            'total_incentive' => $total_incentive,
-            'net_value' => $net_value,
-            'round_off' => $round_off_amount,
-            'final_pl_amount' => $rounded_net_value
+            'total_sale_amount'   => $total_sale_amount,
+            'difference'          => $difference,
+            'shipping_charge'     => $shipping_charge,
+            'discount'            => $discount,
+            'total_incentive'     => $total_incentive,
+            'net_value'           => $net_value,
+            'round_off'           => $round_off_amount,
+            'final_pl_amount'     => $rounded_net_value
         ];
     }
 }

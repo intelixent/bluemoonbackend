@@ -64,6 +64,47 @@ class Increment extends CI_Controller
         redirect("Admin/Increment/");
     }
 
+    public function edit_increment()
+    {
+        if ($this->session->userdata('role') != 'admin') {
+            echo json_encode(['success' => false, 'message' => 'Unauthorized']);
+            return;
+        }
+
+        $data = $_POST;
+        $increment_id = $data['increment_id'];
+
+        if (empty($increment_id)) {
+            echo json_encode(['success' => false, 'message' => 'Invalid increment ID']);
+            return;
+        }
+
+        $increment = $this->Increment_model->get_increment_by_id($increment_id);
+
+        if (!$increment) {
+            echo json_encode(['success' => false, 'message' => 'Increment not found']);
+            return;
+        }
+
+        $update_values = array(
+            "start_month" => $data['start_month'],
+            "start_year"  => $data['start_year'],
+            "end_month"   => $data['end_month'],
+            "end_year"    => $data['end_year'],
+            "emp_id"      => $data['emp_name'],
+            "amount"      => $data['amount'],
+            "remarks"     => $data['remarks'],
+        );
+
+        $result = $this->Increment_model->update_increment($increment_id, $update_values);
+
+        if ($result) {
+            echo json_encode(['success' => true, 'message' => 'Increment updated successfully']);
+        } else {
+            echo json_encode(['success' => false, 'message' => 'Failed to update increment']);
+        }
+    }
+
     public function delete_increment()
     {
         if ($this->session->userdata('role') != 'admin') {

@@ -26,8 +26,8 @@ $asset_url=base_url('assets/');
 .bg-overlay {
     
     opacity: 0.3;
-	/* background-color:inherit; */
-    background-color: #0116fd;
+	background-color:inherit;
+    /* background-color: #ffffff; */
 }
 </style>
     </head>

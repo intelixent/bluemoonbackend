@@ -62,6 +62,16 @@ class Orb extends CI_Controller
         );
         $result = $this->crud_operations->insertCommon("orb_master", $insert_values);
 
+        // Send notification to MIS app
+        $emp = $this->db->get_where('employee_master', array('emp_id' => $data['emp_name']))->row();
+        $emp_name = $emp ? $emp->name : 'Employee #' . $data['emp_name'];
+        $this->load->model('Notification_model');
+        $this->Notification_model->processNotification([
+            'type_id' => 9,
+            'vars' => [number_format($data['adv_amount'], 2), $emp_name, $data['adv_date']],
+            'created_by' => $this->session->userdata('emp_id') ?: 1
+        ]);
+
         echo "ok";
 
         //redirect("Admin/Orb/");

@@ -1,5 +1,5 @@
 <div class="card">
-<a class="btn btn-xs btn-primary" style="float:right" href="<?php echo base_url('Excel_class/attendance/?month='.$month.'&year='.$year.'&dep='.$dep.'&pf_esi='.$pf_esi);?>"><i class="fa fa-download"></i> Download</a>
+<a class="btn btn-xs btn-primary" style="float:right" href="<?php echo base_url('Excel_class/attendance/?month='.$month.'&year='.$year.'&site_id='.(isset($site_id)?$site_id:'').'&dep='.$dep.'&emp='.(isset($emp)?$emp:'').'&pf_esi='.$pf_esi);?>"><i class="fa fa-download"></i> Download</a>
           <div class="my_style card-body">
 <?php 
 			$query_date = $year.'-'.$month.'-01';

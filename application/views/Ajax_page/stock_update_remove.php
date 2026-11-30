@@ -27,15 +27,14 @@ $pro_detail_exp = explode('~',$pro_detail);
           <div class="col-sm-12">
 
                 <div class="form-group">
-
                   <label>Quantity</label>
-
-                  <input type="number" class="form-control" name="quantity" id="" placeholder="Stock Remove Quantity" value="" step=".01">
-
+                  <input type="number" class="form-control" name="quantity" id="" placeholder="Stock Remove Quantity" value="" step=".01" required>
                   <label class="text-danger">Current Stock: <?php echo isset($pro_detail_exp[1]) ? $pro_detail_exp[1] : '0';?></label>
-
-                  </div>
-
+                </div>
+                <div class="form-group">
+                  <label>Remarks</label>
+                  <textarea class="form-control" name="notes" placeholder="Enter Remarks" rows="2"></textarea>
+                </div>
               </div>
 
 

@@ -68,30 +68,35 @@ class PL_controller extends CI_Controller
             log_message('error', 'Opennnnnnnnnnnnnn ' . $report_id );
             try {
                 log_message('error', 'Enterrrrrrrrrrr ' . $report_id );
-                // $isWindows = strtoupper(substr(PHP_OS, 0, 3)) === 'WIN';
+                $isWindows = strtoupper(substr(PHP_OS, 0, 3)) === 'WIN';
 
-                // if ($isWindows) {
-                //     $phpPath = "C:\\xampp74\\php\\php.exe";
-                //     $scriptPath = FCPATH . "index.php";
-                //     $command = "START /B \"\" \"$phpPath\" \"$scriptPath\" cron generate_pl_report $report_id";
+                if ($isWindows) {
+                    $phpPath = "C:\\xampp74\\php\\php.exe";
+                    $scriptPath = FCPATH . "index.php";
+                    $command = "START /B \"\" \"$phpPath\" \"$scriptPath\" cron generate_pl_report $report_id";
 
-                //     $handle = pclose(popen($command, "r"));
-                // } else {
-                //     $phpPath = "/usr/bin/php";
-                //     $scriptPath = FCPATH . "index.php";
-                //     $outputFile = "/dev/null";
+                    $handle = pclose(popen($command, "r"));
+                } else {
+                    $phpPath = "/usr/bin/php";
+                    $scriptPath = FCPATH . "index.php";
+                    $outputFile = "/dev/null";
 
-                //     $command = "nohup $phpPath $scriptPath cron generate_pl_report $report_id > $outputFile 2>&1 & echo $!";
+                    $command = "nohup $phpPath $scriptPath cron generate_pl_report $report_id > $outputFile 2>&1 & echo $!";
 
-                //     exec($command, $output, $returnCode);
-                //     $handle = ($returnCode === 0);
-                // }
+                    exec($command, $output, $returnCode);
+                    $handle = ($returnCode === 0);
+                }
 
-                // if ($handle !== false) {
-                //     echo json_encode(["status" => true, "report_id" => $report_id]);
-                // } else {
-                //     throw new Exception("Failed to create process");
-                // }
+                if ($handle !== false) {
+                    while (ob_get_level() > 0) {
+                        ob_end_clean();
+                    }
+                    header('Content-Type: application/json; charset=utf-8');
+                    echo json_encode(["status" => true, "report_id" => $report_id]);
+                    return;
+                } else {
+                    throw new Exception("Failed to create process");
+                }
 
 
                 $phpPath = "/usr/local/bin/php"; // Path to PHP executable on Linux (adjust if needed)
@@ -109,10 +114,20 @@ class PL_controller extends CI_Controller
                 echo json_encode(["status" => true, "report_id" => $report_id]);
 
             } catch (Exception $e) {
+                while (ob_get_level() > 0) {
+                    ob_end_clean();
+                }
+                header('Content-Type: application/json; charset=utf-8');
                 echo json_encode(["status" => false, "message" => "Failed to start background process: " . $e->getMessage()]);
+                return;
             }
         } else {
+            while (ob_get_level() > 0) {
+                ob_end_clean();
+            }
+            header('Content-Type: application/json; charset=utf-8');
             echo json_encode(["status" => false, "message" => "Failed to create report"]);
+            return;
         }
     }
 }

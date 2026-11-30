@@ -32,12 +32,12 @@ $stock_out_lists = $this->db->get()->result_array();
             <table class="table table-bordered" style="width:100%">
 
             <thead class="bg-dark text-white">
-                <tr ><th colspan=4>Stock In</th></tr>
+                <tr ><th colspan=5>Stock In</th></tr>
                 <tr>
                     <th>#</th>
                     <th>Type</th>
                     <th>QTY</th>
-                  
+                    <th>Notes</th>
                     <th>Created At</th>
                 </tr>
             </thead>
@@ -54,7 +54,7 @@ $stock_out_lists = $this->db->get()->result_array();
                     <td><?php echo $i;?></td>
                     <td><?php echo $stock_list['type'];?></td>
                     <td><?php echo $stock_list['quantity'];?></td>
-                  
+                    <td><?php echo $stock_list['notes'];?></td>
                     <td><?php echo $this->Common_modal->date_change_time($stock_list['created_at']);?></td>
                 </tr>
                 <?php $i++; endforeach;?>

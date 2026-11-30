@@ -47,7 +47,7 @@ $this->load->view($role . '/temp_top');
                             </div>
 
                             <div class="row">
-                                <div class="col-sm-6">
+                                <div class="col-sm-4">
                                     <div class="form-group">
                                         <label>Tax Type</label>
                                         <input type="text" class="form-control" id="tax_type_display" readonly>
@@ -55,10 +55,16 @@ $this->load->view($role . '/temp_top');
                                         <small class="form-text text-muted" id="tax_info"></small>
                                     </div>
                                 </div>
-                                <div class="col-sm-6">
+                                <div class="col-sm-4">
                                     <div class="form-group">
                                         <label for="invoice_no">Invoice No <span class="text-danger">*</span></label>
                                         <input type="text" class="form-control" id="invoice_no" name="invoice_no" placeholder="Enter invoice number" required>
+                                    </div>
+                                </div>
+                                <div class="col-sm-4">
+                                    <div class="form-group">
+                                        <label for="remarks">Remarks</label>
+                                        <textarea class="form-control" id="remarks" name="remarks" rows="2" placeholder="Enter remarks (optional)"></textarea>
                                     </div>
                                 </div>
                             </div>
@@ -455,7 +461,7 @@ $this->load->view($role . '/temp_bottom');
 
         // Manual round off: read sign and value from inputs
         var roundOffValue = parseFloat($('#round_off_input').val()) || 0;
-        var roundOffSign  = $('#round_off_sign').val();
+        var roundOffSign = $('#round_off_sign').val();
         var roundOff = (roundOffSign === '-') ? -Math.abs(roundOffValue) : Math.abs(roundOffValue);
 
         // Grand total = subtotal + shipping - discount + roundOff

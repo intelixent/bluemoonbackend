@@ -40,6 +40,7 @@ class Attendance_controller	 extends CI_Controller
 		$page_data['month'] = $data['month'];
 		$page_data['year'] = $data['year'];
 		//$page_data['plant']=$data['plant'];
+		$page_data['site_id'] = (isset($data['site_id']) ? $data['site_id'] : "");
 		$page_data['dep'] = $data['dep'];
 		$page_data['emp'] = (isset($data['emp']) ? $data['emp'] : "" );
 		if (isset($data['pf_esi'])) {

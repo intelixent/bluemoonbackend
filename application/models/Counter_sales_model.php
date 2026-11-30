@@ -245,7 +245,9 @@ class Counter_sales_model extends CI_Model
     $query = $this->db->get();
     $site_name = ($query->num_rows() > 0) ? $query->row()->site_name : '';
 
-    $range_data = [];
+    $range_data  = [];
+    $grand_total_nos    = 0;
+    $grand_total_amount = 0;
 
     $period = new DatePeriod(
         new DateTime($from_date),
@@ -274,8 +276,11 @@ class Counter_sales_model extends CI_Model
         $query = $this->db->get();
         $daily_data = $query->result_array();
 
-        $total_nos = array_sum(array_column($daily_data, 'total_nos'));
+        $total_nos    = array_sum(array_column($daily_data, 'total_nos'));
         $total_amount = array_sum(array_column($daily_data, 'total_amount'));
+
+        $grand_total_nos    += $total_nos;
+        $grand_total_amount += $total_amount;
 
         $range_data[] = [
             'date' => $date,
@@ -293,6 +298,8 @@ class Counter_sales_model extends CI_Model
         'from_date' => $from_date,
         'to_date' => $to_date,
         'range_reports' => $range_data,
+        'grand_total_nos' => $grand_total_nos,
+        'grand_total_amount' => $grand_total_amount,
     ];
 }
 
@@ -336,4 +343,174 @@ public function get_combined_counter_reports($from_date, $to_date, $site_id)
         'combined_reports' => $combined_reports
     );
 }
+
+    /**
+     * Get all treatments mapped to a specific site with their unit price and category.
+     * If no site mapping exists, fallback to all active treatments with unit price = 0.
+     */
+    public function get_site_mapped_treatments($site_id)
+    {
+        $this->db->select('
+            t.id as treatment_id,
+            t.name as treatment_name,
+            t.treatment_category_id,
+            tc.name as treatment_category_name,
+            d.amount as unit_price
+        ');
+        $this->db->from('counter_sales_treatment_mapping m');
+        $this->db->join('counter_sales_treatment_mapping_details d', 'd.mapping_id = m.id');
+        $this->db->join('counter_sales_treatment t', 't.id = d.treatment_id');
+        $this->db->join('counter_sales_treatment_category tc', 'tc.id = t.treatment_category_id', 'left');
+        $this->db->where('m.site_id', $site_id);
+        $this->db->where('m.status !=', 2);
+        $this->db->where('d.status', 0);
+        $this->db->where('t.status !=', 2);
+        $this->db->order_by('tc.name', 'ASC');
+        $this->db->order_by('t.name', 'ASC');
+        $query = $this->db->get();
+        $results = $query->result_array();
+
+        if (!empty($results)) {
+            return $results;
+        }
+
+        // Fallback: Return all active treatments
+        $this->db->select('
+            t.id as treatment_id,
+            t.name as treatment_name,
+            t.treatment_category_id,
+            tc.name as treatment_category_name,
+            0 as unit_price
+        ');
+        $this->db->from('counter_sales_treatment t');
+        $this->db->join('counter_sales_treatment_category tc', 'tc.id = t.treatment_category_id', 'left');
+        $this->db->where('t.status !=', 2);
+        $this->db->order_by('tc.name', 'ASC');
+        $this->db->order_by('t.name', 'ASC');
+        return $this->db->get()->result_array();
+    }
+
+    /**
+     * Get saved daily counter sales details for a specific site & date.
+     */
+    public function get_daily_sales_details($site_id, $date)
+    {
+        $this->db->select('
+            cssd.id as detail_id,
+            cssd.sold_id,
+            cssd.treatment_id,
+            cssd.treatment_category_id,
+            cssd.nos,
+            cssd.amount,
+            t.name as treatment_name,
+            tc.name as treatment_category_name
+        ');
+        $this->db->from('counter_sales_sold css');
+        $this->db->join('counter_sales_sold_details cssd', 'css.id = cssd.sold_id');
+        $this->db->join('counter_sales_treatment t', 'cssd.treatment_id = t.id', 'left');
+        $this->db->join('counter_sales_treatment_category tc', 'cssd.treatment_category_id = tc.id', 'left');
+        $this->db->where('css.site_id', $site_id);
+        $this->db->where('css.date', $date);
+        $this->db->where('css.status', 0);
+        $this->db->where('cssd.status', 0);
+        $this->db->order_by('cssd.id', 'ASC');
+        $rows = $this->db->get()->result_array();
+
+        // Get site mapped unit prices for accurate calculations
+        $mapped_treatments = $this->get_site_mapped_treatments($site_id);
+        $price_map = [];
+        foreach ($mapped_treatments as $mt) {
+            $price_map[$mt['treatment_id']] = (float)$mt['unit_price'];
+        }
+
+        foreach ($rows as &$r) {
+            $tid = $r['treatment_id'];
+            $nos = (float)$r['nos'];
+            $unit_price = isset($price_map[$tid]) ? $price_map[$tid] : ($nos > 0 ? (float)$r['amount'] / $nos : 0);
+            $r['unit_price'] = $unit_price;
+        }
+
+        return $rows;
+    }
+
+    /**
+     * Save/update daily counter sales for a site and date.
+     */
+    public function save_daily_sales($site_id, $date, $items, $user_id = null)
+    {
+        if (empty($user_id)) {
+            $user_id = $this->session->userdata('emp_id') ?: 1;
+        }
+        $now = date('Y-m-d H:i:s');
+
+        // Check if a record in counter_sales_sold already exists for this site & date
+        $existing = $this->db->get_where('counter_sales_sold', [
+            'site_id' => $site_id,
+            'date'    => $date,
+        ])->row_array();
+
+        if (!empty($existing)) {
+            $sold_id = $existing['id'];
+            // Re-activate if it was inactive
+            if ($existing['status'] != 0) {
+                $this->db->where('id', $sold_id)->update('counter_sales_sold', [
+                    'status'     => 0,
+                    'created_by' => $user_id,
+                    'created_at' => $now
+                ]);
+            }
+        } else {
+            $this->db->insert('counter_sales_sold', [
+                'site_id'    => $site_id,
+                'date'       => $date,
+                'created_by' => $user_id,
+                'created_at' => $now,
+                'status'     => 0
+            ]);
+            $sold_id = $this->db->insert_id();
+        }
+
+        // Delete old details for this sold_id
+        $this->db->where('sold_id', $sold_id)->delete('counter_sales_sold_details');
+
+        if (!empty($items)) {
+            $batch_data = [];
+            foreach ($items as $item) {
+                $treatment_id = $item['treatment_id'];
+                $cat_id       = isset($item['treatment_category_id']) ? $item['treatment_category_id'] : 0;
+                $nos          = (float)$item['nos'];
+                $amount       = (float)$item['amount'];
+
+                if ($nos <= 0) {
+                    continue;
+                }
+
+                // If category_id was not supplied, lookup from counter_sales_treatment
+                if (empty($cat_id)) {
+                    $t_info = $this->db->get_where('counter_sales_treatment', ['id' => $treatment_id])->row_array();
+                    $cat_id = $t_info ? $t_info['treatment_category_id'] : 0;
+                }
+
+                $batch_data[] = [
+                    'sold_id'               => $sold_id,
+                    'treatment_id'          => $treatment_id,
+                    'treatment_category_id' => $cat_id,
+                    'nos'                   => $nos,
+                    'amount'                => $amount,
+                    'created_by'            => $user_id,
+                    'created_at'            => $now,
+                    'status'                => 0
+                ];
+            }
+
+            if (!empty($batch_data)) {
+                $this->db->insert_batch('counter_sales_sold_details', $batch_data);
+            }
+        } else {
+            // If all items removed, mark counter_sales_sold status as 2 (deleted)
+            $this->db->where('id', $sold_id)->update('counter_sales_sold', ['status' => 2]);
+        }
+
+        return true;
+    }
 }

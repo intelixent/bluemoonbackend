@@ -129,6 +129,17 @@ class Office extends CI_Controller
         );
 
         $this->Office_model->addexpense($data);
+
+        // Send notification to MIS app
+        $cat = $this->db->get_where('office_expense_type', array('id' => $data['expense_cat']))->row();
+        $cat_name = $cat ? $cat->name : 'Office Expense';
+        $this->load->model('Notification_model');
+        $this->Notification_model->processNotification([
+            'type_id' => 7,
+            'vars' => [number_format($data['expense_amount'], 2), $cat_name, $data['expense_name'] . ' (' . $data['date'] . ')'],
+            'created_by' => $this->session->userdata('emp_id') ?: 1
+        ]);
+
         $this->session->set_flashdata('not', 'Expense Added Successfully');
 
         redirect('Admin/Office/');

@@ -417,87 +417,37 @@ $(document).on('click','.consumption_delete',function(e)
 
 
 
- $(document).on('click','.consumption_update',function(e)
+ $(document).on('click', '.consumption_update', function(e) {
+    var consu_id = $(this).data('consu_id');
+    var pro_id   = $(this).data('pro_id');
+    var qty      = $(".c_qty_" + consu_id + "_" + pro_id).val();
 
- {
+    // ── Read treatment from the treatment input field, not data-attribute ──
+    var treatment = $(".c_treatment_" + consu_id + "_" + pro_id).val();
 
-	
-
-	 var consu_id=$(this).data('consu_id');
-
-     var pro_id=$(this).data('pro_id');
-
-
-
-     var qty = $(".c_qty_"+consu_id+"_"+pro_id).val();
-
-	 var treatment = $(".c_qty_"+consu_id+"_"+pro_id).data('treatment');
-
-	  Swal.fire({
-
-          title: "Are you sure ? You Want to Update Quantity",
-
-		  type: "success",
-
-		  showCancelButton: !0,
-
-		  reverseButtons: !0,
-
-        }).then((willDelete) => {
-
-			
-
-			 if (willDelete.value==true) {
-
-				 $.ajax({
-
-				type :'POST',
-
-				url:"<?php echo base_url();?>Admin/Site/consumption_update",
-
-				cache:false,
-
-				data:{"consu_id":consu_id,"pro_id":pro_id,"qty":qty,"treatment":treatment},
-
-				dataType:"json",
-
-				beforeSend: function()
-
-				{
-
-					loadera_show('Loading...');
-
-				},
-
-				success: function(data)
-
-				{
-
+    Swal.fire({
+        title: "Are you sure ? You Want to Update Quantity",
+        type: "success",
+        showCancelButton: !0,
+        reverseButtons: !0,
+    }).then((willDelete) => {
+        if (willDelete.value == true) {
+            $.ajax({
+                type: 'POST',
+                url: "<?php echo base_url(); ?>Admin/Site/consumption_update",
+                cache: false,
+                data: {"consu_id": consu_id, "pro_id": pro_id, "qty": qty, "treatment": treatment},
+                dataType: "json",
+                beforeSend: function() { loadera_show('Loading...'); },
+                success: function(data) {
                     toastr.info(data.message);
-
                     $(".get_consumption").submit();
-
-				},
-
-				error:function(err,sts,xh)
-
-				{
-
-					console.log(err.responseText);
-
-				}
-
-			});
-
-			
-
-			 }
-
-			 
-
+                },
+                error: function(err, sts, xh) { console.log(err.responseText); }
             });
-
- });
+        }
+    });
+});
 
 
 
