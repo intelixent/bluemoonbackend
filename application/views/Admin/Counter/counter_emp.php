@@ -122,11 +122,11 @@ $this->load->view($role . '/temp_top');
                                                         <a class="dropdown-item update_counter_emp" href="javascript:void(0)" data-counter_id="<?php echo $counter['id']; ?>">Update</a>
 
                                                         <?php if ($counter['status'] == 0) { ?>
-                                                            <a class="dropdown-item operation" href="javascript:void(0);" data-id="<?php echo $counter['id']; ?>" data-oper_type="1" data-key="<?php echo base64_encode("counter_employee_master~sno"); ?>"><i class="fa fa-lock text-danger"></i> In-Active</a>
+                                                            <a class="dropdown-item operation" href="javascript:void(0);" data-id="<?php echo $counter['id']; ?>" data-oper_type="1" data-key="<?php echo base64_encode("counter_employee_master~id"); ?>"><i class="fa fa-lock text-danger"></i> In-Active</a>
                                                         <?php } else { ?>
-                                                            <a class="dropdown-item operation" href="javascript:void(0);" data-id="<?php echo $counter['id']; ?>" data-oper_type="0" data-key="<?php echo base64_encode("counter_employee_master~sno"); ?>"><i class="fa fa-unlock text-success"></i> Active</a>
+                                                            <a class="dropdown-item operation" href="javascript:void(0);" data-id="<?php echo $counter['id']; ?>" data-oper_type="0" data-key="<?php echo base64_encode("counter_employee_master~id"); ?>"><i class="fa fa-unlock text-success"></i> Active</a>
                                                             <div class="dropdown-divider"></div>
-                                                            <a class="dropdown-item operation" href="javascript:void(0);" data-id="<?php echo $counter['id']; ?>" data-oper_type="2" data-key="<?php echo base64_encode("counter_employee_master~sno"); ?>"><i class="fa fa-trash text-danger"></i> Delete</a>
+                                                            <a class="dropdown-item operation" href="javascript:void(0);" data-id="<?php echo $counter['id']; ?>" data-oper_type="2" data-key="<?php echo base64_encode("counter_employee_master~id"); ?>"><i class="fa fa-trash text-danger"></i> Delete</a>
                                                         <?php } ?>
                                                     </div>
                                             </td>

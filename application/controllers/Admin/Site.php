@@ -82,53 +82,72 @@ class Site extends CI_Controller
 
 	public function transfer_stock()
 	{
-		//print_r($_POST);
-		$data = $_POST;
-
+		$data   = $_POST;
 		$emp_id = $this->session->userdata('emp_id');
 
-		$site_details = $this->Common_modal->site_details($data['site_id']);
-
+		$site_details  = $this->Common_modal->site_details($data['site_id']);
 		$transfer_array = array();
+
 		foreach ($data['transfer_pro_id'] as $key => $transfer_pro_id) :
-			$transfer_array['transfer_list'][] = array("pro_id" => $transfer_pro_id, "quantity" => $data['transfer_qty'][$key]);
 
-			$login_values = array(
-				"site_id" => $data['site_id'],
-				"pro_id" => $transfer_pro_id,
+			$this->db->select('price, tax');
+			$this->db->from('product_master');
+			$this->db->where('sno', $transfer_pro_id);
+			$product = $this->db->get()->row_array();
+
+			$price = $product['price'] ?? 0;
+			$tax   = $product['tax']   ?? 0;
+
+			$transfer_array['transfer_list'][] = array(
+				"pro_id"   => $transfer_pro_id,
 				"quantity" => $data['transfer_qty'][$key],
-				"type" => "Add",
-				"notes" => "Request",
+				"price"    => $price,
+				"tax"      => $tax,
+			);
+
+			// Add to site counter stock
+			$this->crud_operations->insertCommon("counter_stock", array(
+				"site_id"    => $data['site_id'],
+				"pro_id"     => $transfer_pro_id,
+				"quantity"   => $data['transfer_qty'][$key],
+				"type"       => "Add",
+				"notes"      => "Request",
 				"created_at" => date('Y-m-d H:i:s'),
 				"created_by" => $emp_id,
-			);
-			$result = $this->crud_operations->insertCommon("counter_stock", $login_values);
+			));
 
-
-			$warehouse_stock = array(
-				"pro_id" => $transfer_pro_id,
-				"quantity" => '-' . $data['transfer_qty'][$key],
-				"type" => "Transfer",
-				"notes" => $site_details['site_name'],
+			// Deduct from warehouse stock
+			$this->crud_operations->insertCommon("stock_in", array(
+				"pro_id"     => $transfer_pro_id,
+				"quantity"   => '-' . $data['transfer_qty'][$key],
+				"type"       => "Transfer",
+				"notes"      => $site_details['site_name'],
 				"created_at" => date('Y-m-d H:i:s'),
 				"created_by" => $emp_id,
-			);
-			$result = $this->crud_operations->insertCommon("stock_in", $warehouse_stock);
-
+			));
 
 		endforeach;
 
 		$transfer_array['transfer_at'] = date('Y-m-d H:i:s');
 
 		$up_values = array(
-			"transfer_list" => json_encode($transfer_array),
+			"transfer_list"  => json_encode($transfer_array),
 			"request_status" => 1,
-
 		);
-		$result = $this->crud_operations->updateCommon("pro_request", $up_values, array('sno' => $data['request_id']));
+		$this->crud_operations->updateCommon("pro_request", $up_values, array('sno' => $data['request_id']));
 
-		$this->session->set_flashdata('not', 'Stock Transfer Succesfully');
+		// Send notification to MIS app
+		$item_count = count($data['transfer_pro_id']);
+		$emp = $this->db->get_where('employee_master', array('emp_id' => $emp_id))->row();
+		$emp_name = $emp ? $emp->name : 'Admin';
+		$this->load->model('Notification_model');
+		$this->Notification_model->processNotification([
+			'type_id' => 8,
+			'vars' => [$item_count, 'Warehouse', $site_details['site_name'], $emp_name],
+			'created_by' => $emp_id ?: 1
+		]);
 
+		$this->session->set_flashdata('not', 'Stock Transfer Successfully');
 		redirect_back();
 	}
 
@@ -363,7 +382,7 @@ class Site extends CI_Controller
 		$data = $_POST;
 		$emp_id = $this->session->userdata('emp_id');
 
-		if ($data['transfer_to_site_id'] != 0 ) {
+		if ($data['transfer_to_site_id'] != 0) {
 			$exp_transfer = explode('-', $data['transfer_date']);
 
 			$transfer_array = array();
@@ -479,6 +498,24 @@ class Site extends CI_Controller
 			$result = $this->crud_operations->insertCommon("warehouse_transfer", $insert_values);
 		}
 
+		// Send notification to MIS app
+		$item_count = isset($data['transfer_pro_id']) ? count($data['transfer_pro_id']) : 0;
+		$from_site = $this->db->get_where('site_master', array('site_id' => $data['transfer_from_site_id']))->row();
+		$from_site_name = $from_site ? $from_site->site_name : 'Site #' . $data['transfer_from_site_id'];
+		$to_site_name = 'Warehouse';
+		if (!empty($data['transfer_to_site_id'])) {
+			$to_site = $this->db->get_where('site_master', array('site_id' => $data['transfer_to_site_id']))->row();
+			$to_site_name = $to_site ? $to_site->site_name : 'Site #' . $data['transfer_to_site_id'];
+		}
+		$emp = $this->db->get_where('employee_master', array('emp_id' => $emp_id))->row();
+		$emp_name = $emp ? $emp->name : 'Admin';
+		$this->load->model('Notification_model');
+		$this->Notification_model->processNotification([
+			'type_id' => 8,
+			'vars' => [$item_count, $from_site_name, $to_site_name, $emp_name],
+			'created_by' => $emp_id ?: 1
+		]);
+
 		$this->session->set_flashdata('not', 'Stock Transfer Successfully');
 
 		header('Content-Type: application/json');
@@ -489,48 +526,8 @@ class Site extends CI_Controller
 	{
 		$data = $_POST;
 
-			$this->db->select('t1.*');
-			$this->db->from('site_consumption as t1');
-			
-			$this->db->where(array("t1.sno"=>$data['consu_id']));
-			$this->db->where(array("t1.status"=>"0"));
-			$consumption_lists = $this->db->get()->row_array();
-
-			$consum_products = array();
-			$ex_cons_pro = json_decode($consumption_lists['consumption_list'],true);
-			
-			foreach($ex_cons_pro['consumption_list'] as $key=>$consumpitons)
-			{
-				if($consumpitons['pro_id']!=$data['pro_id'])
-				{
-				    $consum_products[] = array("pro_id"=>$consumpitons['pro_id'],"quantity"=>$consumpitons['quantity']);
-				}
-
-			}
-
-
-			$up_values = array(
-				"consumption_list" => json_encode(array('consumption_list'=>$consum_products)),
-				
-				
-			);
-			$result = $this->crud_operations->updateCommon("site_consumption",$up_values,array('sno' => $data['consu_id']));
-
-
-			header('Content-Type: application/json');
-			
-		
-		echo json_encode(array( "message"=>'Consumption Delete  Successfully',"status"=>"true"),JSON_PRETTY_PRINT);
-
-	}
-
-	public function consumption_update()
-	{
-		$data = $_POST;
-
 		$this->db->select('t1.*');
 		$this->db->from('site_consumption as t1');
-
 		$this->db->where(array("t1.sno" => $data['consu_id']));
 		$this->db->where(array("t1.status" => "0"));
 		$consumption_lists = $this->db->get()->row_array();
@@ -539,32 +536,96 @@ class Site extends CI_Controller
 		$ex_cons_pro = json_decode($consumption_lists['consumption_list'], true);
 
 		foreach ($ex_cons_pro['consumption_list'] as $key => $consumpitons) {
-			if (isset($consumpitons['treatment'])) {
-				$treatment =  $consumpitons['treatment'];
-			} else {
-				$treatment =  0;
-			}
-
-			if ($consumpitons['pro_id'] == $data['pro_id']) {
-				$consum_products[] = array("pro_id" => $consumpitons['pro_id'], "quantity" => $data['qty'], "treatment" => $treatment);
-			} else {
-				$consum_products[] = array("pro_id" => $consumpitons['pro_id'], "quantity" => $consumpitons['quantity'], "treatment" => $treatment);
+			if ($consumpitons['pro_id'] != $data['pro_id']) {
+				$consum_products[] = array(
+					"pro_id"   => $consumpitons['pro_id'],
+					"quantity" => $consumpitons['quantity'],
+					"price"    => $consumpitons['price'] ?? 0,
+					"tax"      => $consumpitons['tax']   ?? 0,
+					"treatment"=> isset($consumpitons['treatment']) ? $consumpitons['treatment'] : 0,
+				);
 			}
 		}
 
-
 		$up_values = array(
 			"consumption_list" => json_encode(array('consumption_list' => $consum_products)),
-
-
 		);
 		$result = $this->crud_operations->updateCommon("site_consumption", $up_values, array('sno' => $data['consu_id']));
 
+		header('Content-Type: application/json');
+		echo json_encode(array("message" => 'Consumption Delete Successfully', "status" => "true"), JSON_PRETTY_PRINT);
+	}
+
+	public function consumption_update()
+	{
+		$data = $_POST;
+
+		$this->db->select('t1.*');
+		$this->db->from('site_consumption as t1');
+		$this->db->where(array("t1.sno" => $data['consu_id']));
+		$this->db->where(array("t1.status" => "0"));
+		$consumption_lists = $this->db->get()->row_array();
+
+		$consum_products = array();
+		$ex_cons_pro = json_decode($consumption_lists['consumption_list'], true);
+
+		foreach ($ex_cons_pro['consumption_list'] as $key => $consumpitons) {
+
+			// Backfill price/tax from product_master if missing or zero
+			$price = isset($consumpitons['price']) && $consumpitons['price'] != 0
+				? $consumpitons['price']
+				: $this->_get_product_price($consumpitons['pro_id']);
+
+			$tax = isset($consumpitons['tax']) && $consumpitons['tax'] != 0
+				? $consumpitons['tax']
+				: $this->_get_product_tax($consumpitons['pro_id']);
+
+			if ($consumpitons['pro_id'] == $data['pro_id']) {
+				// ── Updated row: apply new qty AND new treatment count ──
+				$consum_products[] = array(
+					"pro_id"    => $consumpitons['pro_id'],
+					"quantity"  => $data['qty'],
+					"price"     => $price,
+					"tax"       => $tax,
+					"treatment" => isset($data['treatment']) ? intval($data['treatment']) : (isset($consumpitons['treatment']) ? $consumpitons['treatment'] : 0),
+				);
+			} else {
+				// ── Other rows: preserve existing values unchanged ──
+				$consum_products[] = array(
+					"pro_id"    => $consumpitons['pro_id'],
+					"quantity"  => $consumpitons['quantity'],
+					"price"     => $price,
+					"tax"       => $tax,
+					"treatment" => isset($consumpitons['treatment']) ? $consumpitons['treatment'] : 0,
+				);
+			}
+		}
+
+		$up_values = array(
+			"consumption_list" => json_encode(array('consumption_list' => $consum_products)),
+		);
+		$result = $this->crud_operations->updateCommon("site_consumption", $up_values, array('sno' => $data['consu_id']));
 
 		header('Content-Type: application/json');
+		echo json_encode(array("message" => 'Consumption Update Successfully', "status" => "true"), JSON_PRETTY_PRINT);
+	}
 
+	private function _get_product_price($pro_id)
+	{
+		$this->db->select('old_price');
+		$this->db->from('product_master');
+		$this->db->where('sno', $pro_id);
+		$row = $this->db->get()->row_array();
+		return isset($row['old_price']) ? $row['old_price'] : 0;
+	}
 
-		echo json_encode(array("message" => 'Consumption Update  Successfully', "status" => "true"), JSON_PRETTY_PRINT);
+	private function _get_product_tax($pro_id)
+	{
+		$this->db->select('tax');
+		$this->db->from('product_master');
+		$this->db->where('sno', $pro_id);
+		$row = $this->db->get()->row_array();
+		return isset($row['tax']) ? $row['tax'] : 0;
 	}
 
 	public function close_consumption()

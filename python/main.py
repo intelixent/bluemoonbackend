@@ -33,7 +33,7 @@ logger = logging.getLogger(__name__)
 app = FastAPI(title="Salary Generate")
 
 # ==================== Database Configuration ====================
-DATABASE_URL = "mysql+pymysql://root:password@localhost/bluemoon_v2"
+DATABASE_URL = "mysql+pymysql://root:password@localhost/bluemoon"
 
 engine = create_engine(
     DATABASE_URL,

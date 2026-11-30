@@ -26,35 +26,28 @@
             <div class="modal-body">
                 <div class="row">
                     <div class="col-sm-6">
-                        <label class="control-label">Company</label>
-                        <select class="form-select select_common" id="company_id" name="company_id" required>
-                            <option value="">Select Company</option>
-                            <?php foreach ($companies as $company): ?>
-                                <option value="<?php echo $company['id']; ?>"
-                                    <?php echo ($lead['company_id'] == $company['id']) ? 'selected' : ''; ?>>
-                                    <?php echo $company['name']; ?>
-                                </option>
-                            <?php endforeach; ?>
-                        </select>
-                    </div>
-                    <div class="col-sm-6">
-                        <label class="control-label">Name</label>
+                        <label class="control-label">Name <span class="text-danger">*</span></label>
                         <input type="text" class="form-control" id="name" name="name"
                             value="<?php echo $lead['name']; ?>" required>
+                    </div>
+                    <div class="col-sm-6">
+                        <label class="control-label">Mobile Number <span class="text-danger">*</span></label>
+                        <input type="text" class="form-control" id="mobile_number" name="mobile_number"
+                            value="<?php echo $lead['mobile_number']; ?>" required>
                     </div>
                 </div>
 
                 <div class="row mt-3">
                     <div class="col-sm-6">
-                        <label class="control-label">Mobile Number</label>
-                        <input type="text" class="form-control" id="mobile_number" name="mobile_number"
-                            value="<?php echo $lead['mobile_number']; ?>" required>
-                    </div>
-                    <div class="col-sm-6">
                         <div class="form-group">
                             <label>Email</label>
-                            <input type="email" class="form-control " name="email" id="email" placeholder="Email" value="<?php echo $lead['email']; ?>">
+                            <input type="email" class="form-control" name="email" id="email" placeholder="Email" value="<?php echo $lead['email']; ?>">
                         </div>
+                    </div>
+                    <div class="col-sm-6">
+                        <label class="control-label">Contact Person</label>
+                        <input type="text" class="form-control" id="contact_person" name="contact_person"
+                            value="<?php echo $lead['contact_person']; ?>">
                     </div>
                 </div>
 
@@ -165,7 +158,7 @@
                     <div class="col-sm-12">
                         <div class="form-group">
                             <label>Notes</label>
-                            <textarea class="form-control" name="notes" id="notes" placeholder="Notes" required><?php echo $lead['notes']; ?></textarea>
+                            <textarea class="form-control" name="notes" id="notes" placeholder="Notes"><?php echo $lead['notes']; ?></textarea>
                         </div>
                     </div>
                 </div>

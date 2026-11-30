@@ -12,6 +12,7 @@
                     <p><strong>Sale No:</strong> <?php echo $sale['sale_no']; ?></p>
                     <p><strong>Sale Date:</strong> <?php echo date('d-m-Y', strtotime($sale['sale_date'])); ?></p>
                     <p><strong>Customer:</strong> <?php echo $sale['customer_name']; ?></p>
+                    <p><strong>Invoice No:</strong> <?php echo $sale['invoice_no']; ?></p>
                 </div>
                 <div class="col-md-6">
                     <p><strong>Tax Type:</strong>
@@ -23,7 +24,9 @@
                         </span>
                     </p>
                     <p><strong>Shipping Charge:</strong> ₹ <?php echo number_format($sale['shipping_charge'], 2); ?></p>
-                    <p><strong>Invoice No:</strong> <?php echo $sale['invoice_no']; ?></p>
+                    <?php if (!empty($sale['remarks'])) : ?>
+                        <p><strong>Remarks:</strong> <?php echo nl2br(htmlspecialchars($sale['remarks'])); ?></p>
+                    <?php endif; ?>
                 </div>
             </div>
 

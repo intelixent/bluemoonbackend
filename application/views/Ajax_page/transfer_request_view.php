@@ -51,7 +51,7 @@ $request_lists = json_decode($request_detail['product_list'],true);
                     <td><?php echo $request_list['quantity'];?></td>
                     <td>
                     <input type="hidden" class="form-control" name="transfer_pro_id[]" value="<?php echo $request_list['pro_id'];?>" required>
-                        <input type="number" class="form-control" name="transfer_qty[]" placeholder="Transfer Qty" max="<?php echo $request_list['quantity'];?>" required></td>
+                        <input type="number" step="any" min="0.01" class="form-control" name="transfer_qty[]" placeholder="Transfer Qty" max="<?php echo $request_list['quantity'];?>" required></td>
                 </tr>
                 <?php $i++; endforeach;?>
             </tbody>

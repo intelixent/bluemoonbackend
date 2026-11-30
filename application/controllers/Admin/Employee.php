@@ -76,16 +76,15 @@ class Employee extends CI_Controller
 
 	public function insert()
 	{
-		//print_r($_POST);
 		$data = $_POST;
 		$emp_id = $this->session->userdata('emp_id');
 		$branch_id = $this->session->userdata('branch_id');
-
 
 		$format	=	$this->db->get_where('prefix_setting', array('prefix_id' => '1'))->row()->format;
 		$number	=	$this->db->get_where('prefix_setting', array('prefix_id' => '1'))->row()->number;
 		$emp_code = $format . str_pad($number, 4, "0", STR_PAD_LEFT);
 
+		$kyc_file_names = $this->upload_kyc_files();
 
 		$insert_values = array(
 			"branch_id" => $branch_id,
@@ -105,8 +104,8 @@ class Employee extends CI_Controller
 			"bank_name" => $data['bank_name'],
 			"branch_name" => $data['branch_name'],
 			"ifsc_code" => $data['ifsc_code'],
+			"kyc_files" => !empty($kyc_file_names) ? implode(',', $kyc_file_names) : null,
 			"created_by" => $emp_id,
-
 		);
 		$result = $this->crud_operations->insertCommon("employee_master", $insert_values);
 
@@ -129,8 +128,32 @@ class Employee extends CI_Controller
 
 	public function update_emp($emp_id = "")
 	{
-		//print_r($_POST);
 		$data = $_POST;
+
+		$emp_detail = $this->Admin_modal->emp_details($emp_id);
+		$existing_files = !empty($emp_detail['kyc_files']) ? explode(',', $emp_detail['kyc_files']) : array();
+
+		if (!empty($data['removed_kyc_files'])) {
+			$removed = explode(',', $data['removed_kyc_files']);
+			foreach ($removed as $r) {
+				$r = trim($r);
+				if ($r === '') continue;
+
+				$key = array_search($r, $existing_files);
+				if ($key !== false) {
+					unset($existing_files[$key]);
+				}
+
+				$file_path = './assets/employee_kyc/' . $r;
+				if (file_exists($file_path)) {
+					unlink($file_path);
+				}
+			}
+			$existing_files = array_values($existing_files);
+		}
+
+		$new_files = $this->upload_kyc_files();
+		$final_files = array_merge($existing_files, $new_files);
 
 		$update_values = array(
 			"name" => $data['emp_name'],
@@ -140,7 +163,6 @@ class Employee extends CI_Controller
 			"address" => $data['address'],
 			"emp_code" => $data['emp_code'],
 			"site_id" => implode(',', $data['site']),
-			"emp_code" => $data['emp_code'],
 			"aadhar" => $data['aadhar'],
 			"doj" => $data['doj'],
 			"uan" => $data['uan'],
@@ -151,7 +173,7 @@ class Employee extends CI_Controller
 			"ifsc_code" => $data['ifsc_code'],
 			"gross" => $data['gross_salary'],
 			"pf_status" => isset($data['pf_status']) ? 1 : 0,
-
+			"kyc_files" => !empty($final_files) ? implode(',', $final_files) : null,
 		);
 		$result = $this->crud_operations->updateCommon("employee_master", $update_values, array("emp_id" => $emp_id));
 
@@ -163,9 +185,61 @@ class Employee extends CI_Controller
 		);
 		$result = $this->crud_operations->updateCommon("login_master", $login_values, array("emp_id" => $emp_id));
 
-
-
 		redirect("Admin/employee/");
+	}
+
+	private function upload_kyc_files()
+	{
+		$saved_names = array();
+
+		if (empty($_FILES['kyc_files']['name'][0])) {
+			return $saved_names;
+		}
+
+		$upload_path = './assets/employee_kyc/';
+		if (!is_dir($upload_path)) {
+			mkdir($upload_path, 0777, true);
+		}
+
+		$config['upload_path'] = $upload_path;
+		$config['allowed_types'] = 'gif|jpg|jpeg|png|pdf|doc|docx';
+		$config['max_size'] = 5120; // 5MB per file
+
+		$this->load->library('upload');
+
+		$file_count = count($_FILES['kyc_files']['name']);
+		for ($i = 0; $i < $file_count; $i++) {
+			if (empty($_FILES['kyc_files']['name'][$i])) continue;
+
+			$_FILES['single_kyc_file']['name']     = $_FILES['kyc_files']['name'][$i];
+			$_FILES['single_kyc_file']['type']     = $_FILES['kyc_files']['type'][$i];
+			$_FILES['single_kyc_file']['tmp_name'] = $_FILES['kyc_files']['tmp_name'][$i];
+			$_FILES['single_kyc_file']['error']    = $_FILES['kyc_files']['error'][$i];
+			$_FILES['single_kyc_file']['size']     = $_FILES['kyc_files']['size'][$i];
+
+			$config['file_name'] = 'kyc_' . uniqid() . '_' . time() . '_' . $i;
+			$this->upload->initialize($config);
+
+			if ($this->upload->do_upload('single_kyc_file')) {
+				$upload_data = $this->upload->data();
+				$saved_names[] = $upload_data['file_name'];
+			}
+		}
+
+		return $saved_names;
+	}
+
+	public function download_kyc_file($filename)
+	{
+		$file_path = './assets/employee_kyc/' . $filename;
+
+		if (file_exists($file_path)) {
+			$this->load->helper('download');
+			$data = file_get_contents($file_path);
+			force_download($filename, $data);
+		} else {
+			show_404();
+		}
 	}
 
 	public function status_up()
@@ -257,7 +331,7 @@ class Employee extends CI_Controller
 		}
 
 		$notification_data = [
-			'type_id' => 2,
+			'type_id' => 1,
 			'vars' => [
 				'1' => $employee_name,
 				'2' => $formatted_date
@@ -293,6 +367,7 @@ class Employee extends CI_Controller
 		//print_r($page_data['list_attendance']);
 		$page_data['list_departments'] = $this->Common_modal->department_master();
 		$page_data['list_employees'] = $this->Common_modal->list_employee();
+		$page_data['site_master'] = $this->Common_modal->site_master();
 		$page_data['years'] = $this->Common_modal->get_years();
 		$this->load->view(ucfirst($this->session->userdata('role')) . '/Employee/Attendance', $page_data);
 	}
@@ -488,6 +563,14 @@ class Employee extends CI_Controller
 		$date     = $this->input->post('date');
 		$in_time  = $this->input->post('in_time');
 		$out_time = $this->input->post('out_time');
+
+		if (strtotime($date) > strtotime(date('Y-m-d'))) {
+			echo json_encode([
+				'status'  => 'error',
+				'message' => 'Attendance cannot be added for a future date'
+			]);
+			return;
+		}
 
 		// Check if attendance already exists for this employee on this date with status 0
 		$this->db->select('sno');

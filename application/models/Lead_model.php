@@ -160,10 +160,13 @@ class Lead_model extends CI_Model
         $this->db->from('lead_master t1');
 
         $this->db->join(
-            '(SELECT lead_id, lead_status, MAX(created_at) as latest_log_date 
-            FROM lead_log 
-            WHERE status = 1 
-            GROUP BY lead_id) t2',
+            '(SELECT 
+                ll.lead_id, 
+                ll.lead_status, 
+                ll.created_at as latest_log_date 
+            FROM lead_log ll 
+            WHERE ll.id IN (SELECT MAX(id) FROM lead_log WHERE status = 1 GROUP BY lead_id)
+            ) t2',
             't1.id = t2.lead_id',
             'left'
         );
@@ -239,6 +242,10 @@ class Lead_model extends CI_Model
     {
         $this->db->select('
 			t1.id, 
+			t1.type,
+			t1.image,
+			t1.lat,
+			t1.long,
 			COALESCE(t1.follow_up_date, "N/A") as follow_up_date, 
 			COALESCE(t1.notes, "N/A") as notes, 
 			DATE_FORMAT(t1.created_at, "%d-%m-%Y %h:%i %p") as created_at,
@@ -270,8 +277,12 @@ class Lead_model extends CI_Model
         if ($lead_creation) {
             $lead_logs[] = [
                 'id' => 'New',
+                'type' => 'created',
+                'image' => null,
+                'lat' => null,
+                'long' => null,
                 'follow_up_date' => 'N/A',
-                'notes' => 'N/A',
+                'notes' => 'Lead Created',
                 'created_at' => $lead_creation['created_at'],
                 'lead_status' => 'New',
                 'created_by' => $lead_creation['created_by']
@@ -406,7 +417,7 @@ class Lead_model extends CI_Model
         LEFT JOIN 
             employee_master e ON ll.created_by = e.emp_id
         WHERE 
-            ll.id IN (SELECT MAX(id) FROM lead_log GROUP BY lead_id)
+            ll.id IN (SELECT MAX(id) FROM lead_log WHERE status = 1 GROUP BY lead_id)
         ) lead_log_details',
             't1.id = lead_log_details.lead_id',
             'left'

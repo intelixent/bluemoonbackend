@@ -140,9 +140,9 @@ $this->load->view($role . '/temp_top');
                                     </thead>
                                     <tbody>
                                         <?php foreach ($departments as $department): ?>
-                                            <?php if ($department['name'] == 'Body Shop'): ?>
+                                            <?php if (strcasecmp($department['name'], 'Body Shop') === 0): ?>
                                                 <?php foreach ($categories as $category): ?>
-                                                    <?php if ($category['name'] == 'Body shop'):
+                                                    <?php if (strcasecmp($category['name'], 'Body shop') === 0):
                                                         $existing_percentage = '';
                                                         if (!empty($mapping_details)) {
                                                             foreach ($mapping_details as $detail) {
@@ -161,7 +161,35 @@ $this->load->view($role . '/temp_top');
                                                             <td><?php echo $department['name']; ?></td>
                                                             <td><?php echo $category['name']; ?></td>
                                                             <td>
-                                                                <input type="number"step="0.01" class="form-control"
+                                                                <input type="number" step="0.01" class="form-control"
+                                                                    name="percentage[<?php echo $department['id']; ?>][<?php echo $category['id']; ?>]"
+                                                                    value="<?php echo $existing_percentage; ?>">
+                                                            </td>
+                                                        </tr>
+                                                    <?php endif; ?>
+                                                <?php endforeach; ?>
+                                            <?php elseif (strcasecmp($department['name'], 'Water Wash') === 0): ?>
+                                                <?php foreach ($categories as $category): ?>
+                                                    <?php if (strcasecmp($category['name'], 'Water Wash') === 0):
+                                                        $existing_percentage = '';
+                                                        if (!empty($mapping_details)) {
+                                                            foreach ($mapping_details as $detail) {
+                                                                if (
+                                                                    $detail['department'] == $department['id'] &&
+                                                                    $detail['treatment_category_id'] == $category['id'] &&
+                                                                    $detail['type'] == 'percentage'
+                                                                ) {
+                                                                    $existing_percentage = $detail['value'];
+                                                                    break;
+                                                                }
+                                                            }
+                                                        }
+                                                    ?>
+                                                        <tr>
+                                                            <td><?php echo $department['name']; ?></td>
+                                                            <td><?php echo $category['name']; ?></td>
+                                                            <td>
+                                                                <input type="number" step="0.01" class="form-control"
                                                                     name="percentage[<?php echo $department['id']; ?>][<?php echo $category['id']; ?>]"
                                                                     value="<?php echo $existing_percentage; ?>">
                                                             </td>
@@ -170,7 +198,7 @@ $this->load->view($role . '/temp_top');
                                                 <?php endforeach; ?>
                                             <?php else: ?>
                                                 <?php foreach ($categories as $category): ?>
-                                                    <?php if ($category['name'] != 'Body shop'):
+                                                    <?php if (strcasecmp($category['name'], 'Body shop') !== 0 && strcasecmp($category['name'], 'Water Wash') !== 0):
                                                         $existing_percentage = '';
                                                         if (!empty($mapping_details)) {
                                                             foreach ($mapping_details as $detail) {

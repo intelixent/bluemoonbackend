@@ -43,8 +43,7 @@ else{
                     <label>In Time : </label>
                     <div class="form-group">
                  
-                   <input type="text" class="form-control" name="in_time" id="in_time" value="<?php echo $in_time;?>" required>
-                 <label>Ex: HH:MM (24 Hours Format)</label>
+                   <input type="time" class="form-control" name="in_time" id="in_time" value="<?php echo $in_time;?>" required>
                
                     </div>
                     </td>
@@ -52,8 +51,7 @@ else{
                     <label>Out Time : </label>
                     <div class="form-group">
                  
-                   <input type="text" class="form-control" name="out_time" id="out_time" value="<?php echo $out_time;?>">
-                   <label>Ex: HH:MM (24 Hours Format)</label>
+                   <input type="time" class="form-control" name="out_time" id="out_time" value="<?php echo $out_time;?>">
                     </div>
                     </td>
                     </tr>

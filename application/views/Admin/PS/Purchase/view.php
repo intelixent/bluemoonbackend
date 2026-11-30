@@ -24,6 +24,9 @@
                             <?php endif; ?>
                         </span>
                     </p>
+                    <?php if (!empty($purchase['remarks'])) : ?>
+                        <p><strong>Remarks:</strong> <?php echo nl2br(htmlspecialchars($purchase['remarks'])); ?></p>
+                    <?php endif; ?>
                 </div>
             </div>
 

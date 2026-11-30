@@ -10,7 +10,7 @@
                     <td>
                         <div class="d-flex flex-column gap-1">
                             <span class="text-uppercase text-secondary" style="font-size: 11px; letter-spacing: 0.5px;">Customer Name</span>
-                            <span class="fw-semibold text-dark"><?php echo $lead_details['name'] ?? 'N/A'; ?></span>
+                            <span class="fw-semibold text-dark"><?php echo $lead_details['lead_name'] ?? 'N/A'; ?></span>
                         </div>
                     </td>
                     <td>

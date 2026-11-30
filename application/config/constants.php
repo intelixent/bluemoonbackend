@@ -170,5 +170,6 @@ defined('EXIT__AUTO_MAX')      OR define('EXIT__AUTO_MAX', 125); // highest auto
 
 define('appname','Bluemoon');
 
-
+defined('API_BASE_URL')  OR define('API_BASE_URL', 'http://localhost/bluemoon_app/');
+defined('LEAD_IMAGE_URL') OR define('LEAD_IMAGE_URL', rtrim(API_BASE_URL, '/') . '/storage/app/public/lead_images/');
 

@@ -178,6 +178,11 @@ class Admin_modal extends CI_Model
 		$this->db->from('employee_master as t1');
 		$this->db->join('login_master as t2', "t2.emp_id = t1.emp_id");
 
+		if (count($filter) > 0 && isset($filter['site_id']) && $filter['site_id'] != "") {
+			$site_id_val = trim($filter['site_id']);
+			$this->db->where("FIND_IN_SET('{$site_id_val}', t1.site_id) > 0");
+		}
+
 		if (count($filter) > 0 && isset($filter['emp']) && $filter['emp'] != "") {
 			$this->db->where(array("t1.emp_id" => $filter['emp']));
 		}

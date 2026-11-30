@@ -62,9 +62,18 @@
                                         <?php endforeach; ?>
                                     </select>
  								</div>
+ 								<div class="col-lg-2">
+ 									<label class="control-label mt-3">Choose Site</label>
+ 									<select class="form-control select_common" name="site_id" id="site_id">
+ 										<option value="">Choose Site</option>
+ 										<?php foreach ($site_master as $site) : ?>
+ 											<option value="<?php echo $site['site_id']; ?>"><?php echo $site['site_name'] . ' | ' . $site['site_location']; ?></option>
+ 										<?php endforeach; ?>
+ 									</select>
+ 								</div>
  								<div class="col-lg-3">
  									<label class="control-label mt-3">Choose Department</label>
- 									<select class="form-control select_common" name="dep" id="dep">
+ 									<select class="form-control select_common" name="dep" id="dep" disabled>
  										<option value="">Choose Department</option>
  										<?php
 											foreach ($list_departments as $list_department) :
@@ -75,7 +84,7 @@
  								</div>
  								<div class="col-lg-3">
  									<label class="control-label mt-3">Choose Employee</label>
- 									<select class="form-control select_common" name="emp" id="emp">
+ 									<select class="form-control select_common" name="emp" id="emp" disabled>
  										<option value="">Choose Employee</option>
  										<?php
 											foreach ($list_employees as $list_employee) :
@@ -227,15 +236,18 @@
  			}
  		});
  	});
- 	$(document).on('change', '#dep', function(e) {
- 		var depSelected = $(this).val();
- 		if (depSelected !== "") {
+ 	function loadEmployees() {
+ 		var site_id = $('#site_id').val();
+ 		var dep = $('#dep').val();
+
+ 		if (site_id !== "") {
  			$.ajax({
  				type: 'POST',
  				url: "<?php echo base_url(); ?>Common_controller/get_employee_by_dep",
  				cache: false,
  				data: {
- 					"dep": depSelected
+ 					"site_id": site_id,
+ 					"dep": dep
  				},
  				beforeSend: function() {
  					loadera_show('Loading...');
@@ -243,18 +255,38 @@
  				success: function(res) {
  					$("#emp").html(res);
  					$("#emp").prop("disabled", false);
+ 					$("#emp").trigger('change.select2');
  					loadera_hide();
  				},
  				error: function(err) {
  					console.log(err.responseText);
+ 					loadera_hide();
  				}
  			});
  		} else {
  			$("#emp").prop("disabled", true);
  			$("#emp").html("<option value=''>Choose Employee</option>");
+ 			$("#emp").trigger('change.select2');
+ 		}
+ 	}
+
+ 	$(document).on('change', '#site_id', function(e) {
+ 		var siteSelected = $(this).val();
+ 		if (siteSelected !== "") {
+ 			$("#dep").prop("disabled", false);
+ 			$("#dep").val('').trigger('change.select2');
+ 			loadEmployees();
+ 		} else {
+ 			$("#dep").val('').prop("disabled", true).trigger('change.select2');
+ 			$("#emp").val('').prop("disabled", true).html("<option value=''>Choose Employee</option>").trigger('change.select2');
  		}
  	});
 
+ 	$(document).on('change', '#dep', function(e) {
+ 		loadEmployees();
+ 	});
+
+ 	$("#dep").prop("disabled", true);
  	$("#emp").prop("disabled", true);
  </script>
  <?php

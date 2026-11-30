@@ -89,6 +89,7 @@ class Purchase extends CI_Controller
         $grand_total = $this->input->post('grand_total') ?: 0;
         $tax_type = $this->input->post('tax_type') ?: 'GST';
         $products_data = json_decode($this->input->post('products_data'), true);
+        $remarks = $this->input->post('remarks') ?: '';
 
         if (empty($products_data)) {
             $this->session->set_flashdata('error', 'No products added to purchase');
@@ -118,6 +119,7 @@ class Purchase extends CI_Controller
             'tax_type' => $tax_type,
             'tax_amount' => $total_tax,
             'total_amount' => $grand_total,
+            'remarks' => $remarks,
             'created_by' => $this->session->userdata('emp_id'),
             'created_at' => date('Y-m-d H:i:s'),
             'status' => 0
@@ -234,6 +236,7 @@ class Purchase extends CI_Controller
         $grand_total = floatval($this->input->post('grand_total')) ?: 0;
         $tax_type = $this->input->post('tax_type') ?: 'GST';
         $products_data = json_decode($this->input->post('products_data'), true);
+        $remarks = $this->input->post('remarks') ?: '';
 
         if (empty($products_data)) {
             $this->session->set_flashdata('error', 'No products added to purchase');
@@ -281,6 +284,7 @@ class Purchase extends CI_Controller
             'tax_type' => $tax_type,
             'tax_amount' => $total_tax,
             'total_amount' => $grand_total,
+            'remarks' => $remarks,
         );
 
         $this->Purchase_model->update_purchase_master($purchase_id, $purchase_master_data);

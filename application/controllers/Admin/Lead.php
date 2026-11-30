@@ -8,6 +8,7 @@ class Lead extends CI_Controller
     {
         parent::__construct();
         $this->load->database();
+        $this->load->model('Admin_modal');
         $this->load->model('Lead_model');
         $this->load->library('Crud_operations');
         /*cache control*/
@@ -28,7 +29,7 @@ class Lead extends CI_Controller
 
         $page_data['role'] = ucfirst($this->session->userdata('role'));
 
-        $page_data['list_employee'] = $this->Lead_model->get_employee_list();
+        $page_data['list_employee'] = $this->Admin_modal->list_employee();
         $page_data['lead_status'] = $this->Lead_model->get_lead_status_list();
 
         $this->load->view(ucfirst($this->session->userdata('role')) . '/Lead/master', $page_data);
@@ -84,7 +85,7 @@ class Lead extends CI_Controller
 
         $data = [
             'lead_no'        => $lead_no,
-            'company_id'     => $this->input->post('company_id'),
+            'company_id'     => 2,
             'name'           => $this->input->post('name'),
             'mobile_number'  => $this->input->post('mobile_number'),
             'email'          => $this->input->post('email'),
@@ -141,6 +142,7 @@ class Lead extends CI_Controller
     {
         $data = [
             'lead_id'        => $this->input->post('lead_id'),
+            'type'           => 'web',
             'follow_up_date' => $this->input->post('follow_up_date') ?: null,
             'lead_status'    => $this->input->post('lead_status'),
             'notes'          => $this->input->post('notes') ?: null,
@@ -189,17 +191,17 @@ class Lead extends CI_Controller
     {
         $lead_id = $this->input->post('lead_id');
         $lead_data = [
-            'company_id' => $this->input->post('company_id'),
-            'name' => $this->input->post('name'),
+            'company_id'     => 2,
+            'name'           => $this->input->post('name'),
             'mobile_number'  => $this->input->post('mobile_number'),
-            'address' => $this->input->post('address'),
+            'address'        => $this->input->post('address'),
             'contact_person' => $this->input->post('contact_person'),
-            'designation' => $this->input->post('designation'),
-            'city_id' => $this->input->post('city_id'),
-            'district_id' => $this->input->post('district_id'),
-            'state_id' => $this->input->post('state_id'),
-            'assigned_to' => $this->input->post('assigned_to'),
-            'notes' => $this->input->post('notes'),
+            'designation'    => $this->input->post('designation'),
+            'city_id'        => $this->input->post('city_id'),
+            'district_id'    => $this->input->post('district_id'),
+            'state_id'       => $this->input->post('state_id'),
+            'assigned_to'    => $this->input->post('assigned_to'),
+            'notes'          => $this->input->post('notes'),
         ];
 
         if (!empty($_FILES['attachment']['name'])) {
@@ -239,11 +241,10 @@ class Lead extends CI_Controller
 
     public function get_leads()
     {
-        $data = $_POST;
-        $page_data['emp_id'] = $data['emp_id'];
-        $page_data['lead_status_id'] = $data['lead_status_id'];
-        $page_data['from_date'] = $data['from_date'];
-        $page_data['to_date'] = $data['to_date'];
+        $page_data['emp_id'] = $this->input->post('emp_id');
+        $page_data['lead_status_id'] = $this->input->post('lead_status_id');
+        $page_data['from_date'] = $this->input->post('from_date');
+        $page_data['to_date'] = $this->input->post('to_date');
 
         $page_data['leads'] = $this->Lead_model->get_leads($page_data['emp_id'], $page_data['lead_status_id'], $page_data['from_date'], $page_data['to_date']);
 
@@ -253,8 +254,7 @@ class Lead extends CI_Controller
 
     public function get_lead_details()
     {
-        $data = $_POST;
-        $lead_id = $data['lead_id'];
+        $lead_id = $this->input->post('lead_id');
 
         $page_data['lead_details'] = $this->Lead_model->get_lead_details($lead_id);
         $page_data['lead_id'] = $lead_id;
@@ -266,9 +266,9 @@ class Lead extends CI_Controller
 
     public function get_lead_log()
     {
-        $data = $_POST;
-        $lead_id = $data['lead_id'];
+        $lead_id = $this->input->post('lead_id');
 
+        $page_data['lead_details'] = $this->Lead_model->get_lead_details($lead_id);
         $page_data['lead_logs'] = $this->Lead_model->get_lead_log($lead_id);
         $page_data['lead_id'] = $lead_id;
 
@@ -279,13 +279,14 @@ class Lead extends CI_Controller
 
     public function lead_delete()
     {
-        $data = $_POST;
+        $lead_id = $this->input->post('lead_id');
+        $status = $this->input->post('status') !== null ? $this->input->post('status') : 1;
 
         $up_values = array(
-            "status" => $data['status'],
+            "status" => $status,
         );
 
-        $result = $this->crud_operations->updateCommon("lead_master", $up_values, array("id" => $data['lead_id']));
+        $result = $this->crud_operations->updateCommon("lead_master", $up_values, array("id" => $lead_id));
 
         echo json_encode(array("status" => "true"));
     }

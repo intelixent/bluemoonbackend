@@ -6,19 +6,47 @@
             </h4>
         </div>
         <?php if (!empty($range_reports)): ?>
-        <div>
-            <a class="btn btn-success download_combined_excel"
-                data-from-date="<?php echo $from_date; ?>"
-                data-to-date="<?php echo $to_date; ?>"
-                data-site-id="<?php echo $site_id; ?>"
-                href="javascript:void(0);"
-                title="Download Combined Report as Excel">
-                <i class="fa fa-download"></i> Download Combined Excel
-            </a>
-        </div>
+            <div>
+                <a class="btn btn-success download_combined_excel"
+                    data-from-date="<?php echo $from_date; ?>"
+                    data-to-date="<?php echo $to_date; ?>"
+                    data-site-id="<?php echo $site_id; ?>"
+                    href="javascript:void(0);"
+                    title="Download Combined Report as Excel">
+                    <i class="fa fa-download"></i> Download Combined Excel
+                </a>
+            </div>
         <?php endif; ?>
     </div>
     <div class="card-body">
+        <?php if (!empty($range_reports)): ?>
+            <div class="card border-primary mb-4">
+                <div class="card-header bg-light">
+                    <h5 class="mb-0 font-weight-bold">
+                        Combined Total: <?php echo date('d-m-Y', strtotime($from_date)); ?>
+                        to <?php echo date('d-m-Y', strtotime($to_date)); ?>
+                        | Site: <?php echo $site_name; ?>
+                    </h5>
+                </div>
+                <div class="card-body">
+                    <div class="row">
+                        <div class="col-md-6">
+                            <div class="alert alert-info mb-0">
+                                <strong>Grand Total Quantity:</strong>
+                                <span class="badge badge-primary"><?php echo number_format($grand_total_nos, 2); ?></span>
+                            </div>
+                        </div>
+                        <div class="col-md-6">
+                            <div class="alert alert-success mb-0">
+                                <strong>Grand Total Amount:</strong>
+                                <span class="badge badge-success">Rs. <?php echo number_format($grand_total_amount, 2); ?></span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        <?php endif; ?>
+
         <div class="accordion" id="dailyAccordion">
             <?php if (!empty($range_reports)): ?>
                 <?php foreach ($range_reports as $index => $report): ?>
