@@ -178,6 +178,13 @@ $this->load->view($role . '/temp_top');
                         <label class="me-2">ESI / PF Employee</label>
                     </div>
                 </div>
+
+                <div class="col-sm-3">
+                  <div class="form-group">
+                    <label>Gross (PF &amp; ESI)</label>
+                    <input type="number" step="0.01" min="0" class="form-control" name="gross_pf_esi" id="gross_pf_esi" value="<?php echo isset($emp_details['gross_pf_esi']) ? $emp_details['gross_pf_esi'] : ''; ?>" placeholder="Gross for PF &amp; ESI">
+                  </div>
+                </div>
               </div>
 
               <div class="row">

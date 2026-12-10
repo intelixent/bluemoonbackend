@@ -160,4 +160,44 @@ class settings extends CI_Controller
 
 		$this->load->view(ucfirst($this->session->userdata('role')) . '/Settings/Treatment/upload', $page_data);
 	}
+
+	public function Salary()
+	{
+		if ($this->session->userdata('role') != 'admin')
+			redirect(base_url(), 'refresh');
+
+		$page_data['page_name']       = 'Salary Setting';
+		$page_data['page_title']      = 'Salary Setting';
+		$page_data['active_menu']     = 'Settings';
+		$page_data['role']            = ucfirst($this->session->userdata('role'));
+		$page_data['salary_settings'] = $this->Common_modal->get_salary_settings();
+
+		$this->load->view(ucfirst($this->session->userdata('role')) . '/Settings/Salary/Master', $page_data);
+	}
+
+	public function update_salary_settings()
+	{
+		if ($this->session->userdata('role') != 'admin')
+			redirect(base_url(), 'refresh');
+
+		$data = array(
+			'basic_percent'        => $this->input->post('basic_percent', true),
+			'employee_pf_percent'  => $this->input->post('employee_pf_percent', true),
+			'employee_esi_percent' => $this->input->post('employee_esi_percent', true),
+			'employer_pf_percent'  => $this->input->post('employer_pf_percent', true),
+			'employer_esi_percent' => $this->input->post('employer_esi_percent', true),
+			'updated_at'           => date('Y-m-d H:i:s'),
+		);
+
+		$existing = $this->db->order_by('id', 'ASC')->limit(1)->get('salary_settings')->row_array();
+		if (!empty($existing)) {
+			$this->db->where('id', $existing['id']);
+			$this->db->update('salary_settings', $data);
+		} else {
+			$this->db->insert('salary_settings', $data);
+		}
+
+		$this->session->set_flashdata('salary_settings_success', 'Salary settings updated successfully.');
+		redirect(base_url('Admin/Settings/Salary'));
+	}
 }

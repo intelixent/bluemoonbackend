@@ -1237,6 +1237,8 @@ class excel_class extends CI_Controller
 
     $g_exp = $g_gross = $g_salary = $g_ctc = $g_ot = $g_advance = $g_extra = $g_orb = $g_inc = 0;
 
+    $salary_settings = $this->Common_modal->get_salary_settings();
+
     foreach ($list_employee as $list_employee_1):
         // Skip this employee if filtering by specific employee ID
         if ($emp_id != "" && $list_employee_1['emp_id'] != $emp_id) {
@@ -1311,11 +1313,13 @@ class excel_class extends CI_Controller
             $extra_days = $sunday_working_count + $hl_working_count;
             $e_gross_amount = round($per_day_gross * ($numberof_days - $lop));
             $extra_working_amount = round($per_day_gross * $extra_days);
-            $basic = $e_gross_amount / 2;
+            $basic = ($salary_settings['basic_percent'] / 100) * $e_gross_amount;
 
             // Take Home Calculation
             if ($list_employee_1['pf_status'] == 1) {
-                $basic = $e_gross_amount / 2;
+                $pf_esi_gross = isset($list_employee_1['gross_pf_esi']) ? $list_employee_1['gross_pf_esi'] : 0;
+                $pf_esi_calc = $this->Common_modal->calculate_pf_esi($salary_settings, $pf_esi_gross);
+                $basic = $pf_esi_calc['basic'];
 
                 $this->db->select('t1.*');
                 $this->db->from('salary_slips as t1');
@@ -1323,10 +1327,10 @@ class excel_class extends CI_Controller
                 $salary_check = $this->db->get()->row_array();
 
                 if ($salary_check == "") {
-                    $employee_pf = (12 / 100) * $basic;
-                    $employer_pf = (13 / 100) * $basic;
-                    $employee_esi = (0.75 / 100) * $e_gross_amount;
-                    $employer_esi = (3.25 / 100) * $e_gross_amount;
+                    $employee_pf = $pf_esi_calc['employee_pf'];
+                    $employer_pf = $pf_esi_calc['employer_pf'];
+                    $employee_esi = $pf_esi_calc['employee_esi'];
+                    $employer_esi = $pf_esi_calc['employer_esi'];
                 } else {
                     $employee_pf = $salary_check['emp_pf'];
                     $employer_pf = $salary_check['empy_pf'];
@@ -2652,7 +2656,7 @@ public function download_salary_excel($generation_id)
     $month = $generation['month'];
     $year  = $generation['year'];
 
-    $this->db->select('esd.*, e.pf_status, e.emp_code,
+    $this->db->select('esd.*, e.pf_status, e.emp_code, e.gross_pf_esi,
                        e.bank_name, e.acc_no, e.branch_name, e.ifsc_code');
     $this->db->from('employee_salary_details esd');
     $this->db->join('employee_master e', 'e.emp_id = esd.emp_id', 'left');
@@ -2725,17 +2729,20 @@ public function download_salary_excel($generation_id)
     // Totals accumulators
     $g_exp = $g_gross = $g_salary = $g_ctc = $g_ot = $g_advance = $g_extra = $g_orb = $g_inc = 0;
 
+    $salary_settings = $this->Common_modal->get_salary_settings();
+
     foreach ($salary_details as $detail) {
         $gross        = $detail['gross_salary'];
         $per_day_gross = $gross / $numberof_days;
 
-        $basic = $detail['ea_gross_amount'] / 2;
-
         if ($detail['pf_status'] == 1) {
-            $employee_pf  = (12   / 100) * $basic;
-            $employer_pf  = (13   / 100) * $basic;
-            $employee_esi = (0.75 / 100) * $detail['ea_gross_amount'];
-            $employer_esi = (3.25 / 100) * $detail['ea_gross_amount'];
+            $pf_esi_gross = isset($detail['gross_pf_esi']) ? $detail['gross_pf_esi'] : 0;
+            $pf_esi_calc  = $this->Common_modal->calculate_pf_esi($salary_settings, $pf_esi_gross);
+            $basic        = $pf_esi_calc['basic'];
+            $employee_pf  = $pf_esi_calc['employee_pf'];
+            $employer_pf  = $pf_esi_calc['employer_pf'];
+            $employee_esi = $pf_esi_calc['employee_esi'];
+            $employer_esi = $pf_esi_calc['employer_esi'];
             $total_pf     = round($employee_pf  + $employer_pf);
             $total_esi    = round($employee_esi + $employer_esi);
         } else {

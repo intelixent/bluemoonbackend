@@ -488,4 +488,59 @@ class Common_modal extends CI_Model
     {
         return $this->db->order_by('year', 'ASC')->get('year')->result_array();
     }
+
+	public function get_salary_settings()
+	{
+		$defaults = array(
+			'id'                   => null,
+			'basic_percent'        => 75,
+			'employee_pf_percent'  => 12,
+			'employee_esi_percent' => 0.75,
+			'employer_pf_percent'  => 13,
+			'employer_esi_percent' => 3.24,
+			'updated_at'           => null,
+		);
+
+		if (!$this->db->table_exists('salary_settings')) {
+			return $defaults;
+		}
+
+		$row = $this->db->order_by('id', 'ASC')->limit(1)->get('salary_settings')->row_array();
+		if (empty($row)) {
+			return $defaults;
+		}
+
+		return array(
+			'id'                   => $row['id'],
+			'basic_percent'        => ($row['basic_percent'] !== null && $row['basic_percent'] !== '') ? (float) $row['basic_percent'] : $defaults['basic_percent'],
+			'employee_pf_percent'  => ($row['employee_pf_percent'] !== null && $row['employee_pf_percent'] !== '') ? (float) $row['employee_pf_percent'] : $defaults['employee_pf_percent'],
+			'employee_esi_percent' => ($row['employee_esi_percent'] !== null && $row['employee_esi_percent'] !== '') ? (float) $row['employee_esi_percent'] : $defaults['employee_esi_percent'],
+			'employer_pf_percent'  => ($row['employer_pf_percent'] !== null && $row['employer_pf_percent'] !== '') ? (float) $row['employer_pf_percent'] : $defaults['employer_pf_percent'],
+			'employer_esi_percent' => ($row['employer_esi_percent'] !== null && $row['employer_esi_percent'] !== '') ? (float) $row['employer_esi_percent'] : $defaults['employer_esi_percent'],
+			'updated_at'           => $row['updated_at'],
+		);
+	}
+
+	public function calculate_pf_esi($salary_settings = null, $pf_esi_gross = 0)
+	{
+		if ($salary_settings === null) {
+			$salary_settings = $this->get_salary_settings();
+		}
+
+		$pf_esi_gross = ($pf_esi_gross !== null && $pf_esi_gross !== '') ? (float) $pf_esi_gross : 0.0;
+		$basic        = ($salary_settings['basic_percent'] / 100) * $pf_esi_gross;
+		$employee_pf  = ($salary_settings['employee_pf_percent'] / 100) * $basic;
+		$employer_pf  = ($salary_settings['employer_pf_percent'] / 100) * $basic;
+		$employee_esi = ($salary_settings['employee_esi_percent'] / 100) * $pf_esi_gross;
+		$employer_esi = ($salary_settings['employer_esi_percent'] / 100) * $pf_esi_gross;
+
+		return array(
+			'pf_esi_gross' => $pf_esi_gross,
+			'basic'        => $basic,
+			'employee_pf'  => $employee_pf,
+			'employer_pf'  => $employer_pf,
+			'employee_esi' => $employee_esi,
+			'employer_esi' => $employer_esi,
+		);
+	}
 }

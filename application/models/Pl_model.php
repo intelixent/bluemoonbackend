@@ -452,12 +452,14 @@ class Pl_model extends CI_Model
         $extra_working_amount = round($per_day_gross * $extra_days);
 
         if ($employee['pf_status'] == 1) {
-            $basic = $e_gross_amount / 2;
+            $pf_esi_gross = isset($employee['gross_pf_esi']) ? $employee['gross_pf_esi'] : 0;
+            $pf_esi_calc  = $this->Common_modal->calculate_pf_esi(null, $pf_esi_gross);
+            $basic        = $pf_esi_calc['basic'];
             if (!isset($cache['salary_slips'][$emp_id])) {
-                $employee_pf  = (12 / 100) * $basic;
-                $employer_pf  = (13 / 100) * $basic;
-                $employee_esi = (0.75 / 100) * $e_gross_amount;
-                $employer_esi = (3.25 / 100) * $e_gross_amount;
+                $employee_pf  = $pf_esi_calc['employee_pf'];
+                $employer_pf  = $pf_esi_calc['employer_pf'];
+                $employee_esi = $pf_esi_calc['employee_esi'];
+                $employer_esi = $pf_esi_calc['employer_esi'];
             } else {
                 $slip         = $cache['salary_slips'][$emp_id];
                 $employee_pf  = $slip['emp_pf'];

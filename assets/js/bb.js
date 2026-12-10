@@ -87,3 +87,63 @@ $(document).on('click','.operation',function(e){
 	
 	
 	});
+
+$(document).on('show.bs.modal', '#changePasswordModal', function() {
+	var $form = $('#changePasswordForm');
+	if ($form.length) {
+		$form[0].reset();
+	}
+	$('#cp_error_msg').addClass('d-none').text('');
+});
+
+$(document).on('submit', '#changePasswordForm', function(e) {
+	e.preventDefault();
+	var $form = $(this);
+	var newPassword = $('#cp_new_password').val();
+	var confirmPassword = $('#cp_confirm_password').val();
+	var $err = $('#cp_error_msg');
+
+	$err.addClass('d-none').text('');
+
+	if (!newPassword.trim() || !confirmPassword.trim()) {
+		$err.removeClass('d-none').text('Please enter both New Password and Confirm Password.');
+		return;
+	}
+
+	if (newPassword !== confirmPassword) {
+		$err.removeClass('d-none').text('New Password and Confirm Password do not match.');
+		return;
+	}
+
+	$('#cp_submit_btn').prop('disabled', true).text('Updating...');
+
+	$.ajax({
+		url: $form.attr('action'),
+		type: 'POST',
+		dataType: 'json',
+		data: {
+			new_password: newPassword,
+			confirm_password: confirmPassword
+		},
+		success: function(response) {
+			$('#cp_submit_btn').prop('disabled', false).text('Update Password');
+			if (response && response.status === 'success') {
+				$('#changePasswordModal').modal('hide');
+				$form[0].reset();
+				if (typeof Swal !== 'undefined') {
+					Swal.fire('Success', response.message, 'success');
+				} else if (typeof toastr !== 'undefined') {
+					toastr.success(response.message);
+				} else {
+					alert(response.message);
+				}
+			} else {
+				$err.removeClass('d-none').text((response && response.message) ? response.message : 'Failed to update password.');
+			}
+		},
+		error: function() {
+			$('#cp_submit_btn').prop('disabled', false).text('Update Password');
+			$err.removeClass('d-none').text('An error occurred while updating the password.');
+		}
+	});
+});

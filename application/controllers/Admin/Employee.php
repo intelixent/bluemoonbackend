@@ -100,6 +100,7 @@ class Employee extends CI_Controller
 			"uan" => $data['uan'],
 			"esic" => $data['esic'],
 			"gross" => $data['gross'],
+			"gross_pf_esi" => isset($data['gross_pf_esi']) ? $data['gross_pf_esi'] : '',
 			"acc_no" => $data['acc_no'],
 			"bank_name" => $data['bank_name'],
 			"branch_name" => $data['branch_name'],
@@ -172,6 +173,7 @@ class Employee extends CI_Controller
 			"branch_name" => $data['branch_name'],
 			"ifsc_code" => $data['ifsc_code'],
 			"gross" => $data['gross_salary'],
+			"gross_pf_esi" => isset($data['gross_pf_esi']) ? $data['gross_pf_esi'] : '',
 			"pf_status" => isset($data['pf_status']) ? 1 : 0,
 			"kyc_files" => !empty($final_files) ? implode(',', $final_files) : null,
 		);

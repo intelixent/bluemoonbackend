@@ -145,6 +145,9 @@ $this->load->view($role . '/temp_top');
                                         $pf_status     = $detail['pf_status'];
                                         $gross         = $detail['gross_salary'];
                                         $per_day_gross = $gross / $numberof_days;
+                                        $inc_row       = $this->Admin_modal->calculate_inc($detail['emp_id'], $month, $year);
+                                        $actual_increment_amount = ($inc_row !== false) ? (float)$inc_row['amount'] : 0;
+                                        $per_day_gross_inc       = ($gross + $actual_increment_amount) / $numberof_days;
                                         $pf_star       = ($pf_status == 1) ? '<i class="fa fa-star text-primary"></i>' : '';
 
                                         $g_exp     += $detail['company_expenditure'];
@@ -159,10 +162,12 @@ $this->load->view($role . '/temp_top');
                                     ?>
                                         <tr>
                                             <td>
-                                                <?php echo $employee_name . ' ' . $pf_star; ?><br />
+                                                <b>Emp Name:</b> <?php echo $employee_name . ' ' . $pf_star; ?><br />
                                                 <small><b>Code: <?php echo $employee_code; ?></b></small><br />
-                                                <b>Gross Salary: <?php echo number_format($gross, 2); ?></b><br />
-                                                <b>Per Day Salary: <?php echo number_format($per_day_gross, 2); ?></b>
+                                                <b>Gross Amount:</b> <?php echo number_format($gross, 2); ?><br />
+                                                <b>Per Day Salary:</b> <?php echo number_format($per_day_gross, 2); ?><br />
+                                                <b>Actual Increment Amount:</b> <?php echo number_format($actual_increment_amount, 2); ?><br />
+                                                <b>Per Day Salary (Including Gross + Increment):</b> <?php echo number_format($per_day_gross_inc, 2); ?>
                                             </td>
                                             <td><?php echo $numberof_days; ?></td>
                                             <td>
