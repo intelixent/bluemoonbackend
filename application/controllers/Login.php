@@ -194,6 +194,47 @@ class Login extends CI_Controller {
 
     }
 
+	public function change_password()
+	{
+		header('Content-Type: application/json');
+
+		$user_name = $this->session->userdata('user_name');
+		$emp_id    = $this->session->userdata('emp_id');
+
+		if (empty($user_name)) {
+			echo json_encode(array('status' => 'error', 'message' => 'Session expired. Please login again.'));
+			return;
+		}
+
+		$new_password     = (string) $this->input->post('new_password');
+		$confirm_password = (string) $this->input->post('confirm_password');
+
+		if (trim($new_password) === '' || trim($confirm_password) === '') {
+			echo json_encode(array('status' => 'error', 'message' => 'Please enter both New Password and Confirm Password.'));
+			return;
+		}
+
+		if ($new_password !== $confirm_password) {
+			echo json_encode(array('status' => 'error', 'message' => 'New Password and Confirm Password do not match.'));
+			return;
+		}
+
+		$this->db->where('user_name', $user_name);
+		if ($emp_id !== null && $emp_id !== '') {
+			$this->db->where('emp_id', $emp_id);
+		}
+		$updated = $this->db->update('login_master', array(
+			'password' => md5($new_password),
+			'org_pwd'  => $new_password,
+		));
+
+		if ($updated) {
+			echo json_encode(array('status' => 'success', 'message' => 'Password updated successfully.'));
+		} else {
+			echo json_encode(array('status' => 'error', 'message' => 'Failed to update password. Please try again.'));
+		}
+	}
+
 	
 
 	

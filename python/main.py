@@ -64,6 +64,7 @@ class EmployeeMaster(Base):
     emp_code = Column(String(50))
     pf_status = Column(Integer)
     gross = Column(Float)
+    gross_pf_esi = Column(Text)
     status = Column(Integer)
     department = Column(String(100))
 
@@ -182,6 +183,17 @@ class EmployeeSalaryDetails(Base):
         Index('idx_emp_id', 'emp_id'),
         Index('idx_month_year_emp', 'salary_month', 'salary_year', 'emp_id'),
     )
+
+class SalarySettings(Base):
+    __tablename__ = "salary_settings"
+
+    id = Column(Integer, primary_key=True)
+    basic_percent = Column(Text)
+    employee_pf_percent = Column(Text)
+    employee_esi_percent = Column(Text)
+    employer_pf_percent = Column(Text)
+    employer_esi_percent = Column(Text)
+    updated_at = Column(DateTime)
 
 # ==================== Database Context Manager ====================
 @contextmanager
@@ -317,6 +329,7 @@ class SalaryCalculator:
                     'emp_code': emp.emp_code,
                     'pf_status': emp.pf_status,
                     'gross': emp.gross,
+                    'gross_pf_esi': emp.gross_pf_esi,
                 })
 
             return employees
@@ -536,6 +549,13 @@ class SalaryCalculator:
             total_salary = 0
             total_expenditure = 0
 
+            settings_row = db.query(SalarySettings).order_by(SalarySettings.id.asc()).first()
+            basic_percent = float(settings_row.basic_percent) if (settings_row and settings_row.basic_percent) else 75.0
+            emp_pf_percent = float(settings_row.employee_pf_percent) if (settings_row and settings_row.employee_pf_percent) else 12.0
+            emp_esi_percent = float(settings_row.employee_esi_percent) if (settings_row and settings_row.employee_esi_percent) else 0.75
+            empy_pf_percent = float(settings_row.employer_pf_percent) if (settings_row and settings_row.employer_pf_percent) else 13.0
+            empy_esi_percent = float(settings_row.employer_esi_percent) if (settings_row and settings_row.employer_esi_percent) else 3.24
+
             for idx, emp in enumerate(employees, 1):
                 emp_id = emp['emp_id']
                 self.log.info(f"Processing employee {idx}/{len(employees)}: {emp['name']} (ID: {emp_id})")
@@ -574,11 +594,12 @@ class SalaryCalculator:
 
                     e_gross_amount = round(per_day_gross * (self.numberof_days - lop), 2)
                     extra_working_amount = round(per_day_gross * extra_days, 2)
-                    basic = e_gross_amount / 2
 
                     pf_status = int(emp['pf_status']) if emp['pf_status'] is not None else 0
 
                     if pf_status == 1:
+                        pf_esi_gross = float(emp['gross_pf_esi']) if emp.get('gross_pf_esi') else 0.0
+                        basic = (basic_percent / 100) * pf_esi_gross
                         slip_result = db.query(SalarySlips).filter(
                             SalarySlips.emp_id == emp_id,
                             SalarySlips.month == self.month,
@@ -591,15 +612,16 @@ class SalaryCalculator:
                             employee_esi = float(slip_result.emp_esi)
                             employer_esi = float(slip_result.empy_esi)
                         else:
-                            employee_pf = round((12 / 100) * basic, 2)
-                            employer_pf = round((13 / 100) * basic, 2)
-                            employee_esi = round((0.75 / 100) * e_gross_amount, 2)
-                            employer_esi = round((3.25 / 100) * e_gross_amount, 2)
+                            employee_pf = round((emp_pf_percent / 100) * basic, 2)
+                            employer_pf = round((empy_pf_percent / 100) * basic, 2)
+                            employee_esi = round((emp_esi_percent / 100) * pf_esi_gross, 2)
+                            employer_esi = round((empy_esi_percent / 100) * pf_esi_gross, 2)
 
                         total_pf = round(employee_pf + employer_pf, 2)
                         total_esi = round(employee_esi + employer_esi, 2)
                         take_home = round(e_gross_amount - (employee_pf + employee_esi), 2)
                     else:
+                        basic = (basic_percent / 100) * e_gross_amount
                         employee_pf = employer_pf = employee_esi = employer_esi = 0.0
                         total_pf = total_esi = 0.0
                         take_home = round(e_gross_amount, 2)

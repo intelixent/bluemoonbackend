@@ -174,7 +174,7 @@ class Admin_modal extends CI_Model
 
 	public function list_allemployee($filter = array())
 	{
-		$this->db->select('t1.emp_id,t1.name,t1.emp_code,t1.pf_status,t1.gross,t2.user_id,t2.role,t2.org_pwd,t2.user_name');
+		$this->db->select('t1.emp_id,t1.name,t1.emp_code,t1.pf_status,t1.gross,t1.gross_pf_esi,t2.user_id,t2.role,t2.org_pwd,t2.user_name');
 		$this->db->from('employee_master as t1');
 		$this->db->join('login_master as t2', "t2.emp_id = t1.emp_id");
 

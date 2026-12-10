@@ -148,24 +148,31 @@ $this->load->view($role . '/temp_top');
 
               <div class="row">
 
-                <div class="col-sm-4">
+                <div class="col-sm-3">
                   <div class="form-group">
                     <label>PF Number</label>
                     <input type="text" class="form-control" name="uan" id="uan" placeholder="Employee PF Number" required>
                   </div>
                 </div>
 
-                <div class="col-sm-4">
+                <div class="col-sm-3">
                   <div class="form-group">
                     <label>ESI Number</label>
                     <input type="text" class="form-control" name="esic" id="esic" placeholder="Employee ESI Number" required>
                   </div>
                 </div>
 
-                <div class="col-sm-4">
+                <div class="col-sm-3">
                   <div class="form-group">
                     <label>Gross Pay</label>
                     <input type="text" class="form-control" name="gross" id="gross" placeholder="Employee Gross" required>
+                  </div>
+                </div>
+
+                <div class="col-sm-3">
+                  <div class="form-group">
+                    <label>Gross (PF &amp; ESI)</label>
+                    <input type="number" step="0.01" min="0" class="form-control" name="gross_pf_esi" id="gross_pf_esi" placeholder="Gross for PF &amp; ESI">
                   </div>
                 </div>
 

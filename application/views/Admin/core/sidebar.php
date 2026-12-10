@@ -197,6 +197,7 @@
                          <li><a href="<?php echo base_url("Admin/Counter/mapping_master"); ?>">Counter Invoice Mapping</a></li>
                          <li><a href="<?php echo base_url("Admin/Counter/treatment_mapping_master"); ?>">Counter Treatment Mapping</a></li>
                          <li><a href="<?php echo base_url("Admin/Counter/counter_emp"); ?>">Counter Employee</a></li>
+                         <li><a href="<?php echo base_url("Admin/Settings/Salary"); ?>">Salary Setting</a></li>
                      </ul>
                  </li>
 

@@ -22,4 +22,5 @@
 
     <?php 
 	$this->load->view($role.'/core/js');
+	$this->load->view('change_password_modal');
 	?>

@@ -58,6 +58,7 @@ $asset_url=base_url('assets/');
                                 <a class="dropdown-item d-block" href="#"><i class="ri-settings-2-line align-middle mr-1"></i> Settings</a>
                                 <a class="dropdown-item" href="#"><i class="ri-lock-unlock-line align-middle mr-1"></i> Lock screen</a>
                                 <div class="dropdown-divider"></div>
+                                <a class="dropdown-item" href="javascript:void(0);" data-toggle="modal" data-target="#changePasswordModal"><i class="ri-key-2-line align-middle mr-1"></i> Change Password</a>
                                 <a class="dropdown-item text-danger" href="<?php echo base_url('Login/logout');?>"><i class="ri-shut-down-line align-middle mr-1 text-danger"></i> Logout</a>
                             </div>
                         </div>

@@ -1,22 +1,26 @@
 <?php 
+$salary_settings = $this->Common_modal->get_salary_settings();
+$pf_esi_gross = isset($emp_details['gross_pf_esi']) ? (float)$emp_details['gross_pf_esi'] : 0;
+$pf_esi_calc = $this->Common_modal->calculate_pf_esi($salary_settings, $pf_esi_gross);
+
 $this->db->select('t1.*');
 $this->db->from('salary_slips as t1');
 $this->db->where(array("t1.emp_id"=>$emp_id,"t1.month"=>$month,"t1.year"=>$year));
 $salary_check = $this->db->get()->row_array();
 
+$basic = ($emp_details['pf_status'] == 1) ? $pf_esi_calc['basic'] : (($salary_settings['basic_percent'] / 100) * $gross);
+
 if($salary_check=="")
 {
-    $basic = $gross / 2; 
-    $employee_pf = (12 / 100) * $basic;
-    $employer_pf = (13 / 100) * $basic;
+    $employee_pf = $pf_esi_calc['employee_pf'];
+    $employer_pf = $pf_esi_calc['employer_pf'];
     $total_pf = round($employee_pf + $employer_pf);
-    $employee_esi = (0.75 / 100) * $gross;
-    $employer_esi = (3.25 / 100) * $gross;
+    $employee_esi = $pf_esi_calc['employee_esi'];
+    $employer_esi = $pf_esi_calc['employer_esi'];
     $total_esi = round($employee_esi + $employer_esi);
 }
 else
 {
-    $basic = $gross / 2; 
     $employee_pf = $salary_check['emp_pf'];
     $employer_pf = $salary_check['empy_pf'];
     
@@ -64,7 +68,7 @@ else
                         <td><?php echo $gross;?></td>
                     </tr>
                     <tr>
-                        <td>Basic Amount (50 % Gross )</td>
+                        <td>Basic Amount (<?php echo $salary_settings['basic_percent']; ?>% <?php echo ($emp_details['pf_status'] == 1) ? 'of ' . $pf_esi_gross : 'Gross'; ?>)</td>
                         <td><?php echo $basic;?></td>
                     </tr>
                     <?php

@@ -167,6 +167,7 @@ foreach($sundays as $sunday)
                 <?php 
 				$i=$j=1;
                 $g_exp=$g_gross=$g_salary=$g_ctc=$g_ot=$g_advance=$g_extra=$g_orb=$g_inc=0;
+                $salary_settings = $this->Common_modal->get_salary_settings();
 				foreach($list_employee as $list_employee_1):
 				
                    
@@ -276,8 +277,9 @@ foreach($sundays as $sunday)
 // Take Home Calculation
 if($list_employee_1['pf_status']==1)
 {
-
-    $basic = $e_gross_amount / 2; 
+    $pf_esi_gross = isset($list_employee_1['gross_pf_esi']) ? $list_employee_1['gross_pf_esi'] : 0;
+    $pf_esi_calc = $this->Common_modal->calculate_pf_esi($salary_settings, $pf_esi_gross);
+    $basic = $pf_esi_calc['basic'];
 
     $this->db->select('t1.*');
     $this->db->from('salary_slips as t1');
@@ -286,10 +288,10 @@ if($list_employee_1['pf_status']==1)
 
     if($salary_check=="")
     {
-        $employee_pf = (12 / 100) * $basic;
-        $employer_pf = (13 / 100) * $basic;
-        $employee_esi = (0.75 / 100) * $e_gross_amount;
-        $employer_esi = (3.25 / 100) * $e_gross_amount;
+        $employee_pf = $pf_esi_calc['employee_pf'];
+        $employer_pf = $pf_esi_calc['employer_pf'];
+        $employee_esi = $pf_esi_calc['employee_esi'];
+        $employer_esi = $pf_esi_calc['employer_esi'];
     }
     else
     {
@@ -321,15 +323,17 @@ $increment =$this->Admin_modal->calculate_inc($list_employee_1['emp_id'],$month,
 
 if($increment!==false)
 {
-	
-	$per_day_inc = $increment['amount']/$numberof_days;
+	$actual_increment_amount = (float)$increment['amount'];
+	$per_day_inc = $actual_increment_amount/$numberof_days;
 	$increment_amount = round( $per_day_inc * ($numberof_days-$lop) ) ;
 	//$increment_amount = ($numberof_days-$lop) * $per_day_inc;
 }
 else
 {
+	$actual_increment_amount = 0;
 	$increment_amount = 0;
 }
+$per_day_gross_inc = ($gross + $actual_increment_amount) / $numberof_days;
 
 // Expenditure 
 
@@ -360,9 +364,11 @@ $f_adv=($advance_amount['adv_amount']=="" ? 0 : $advance_amount['adv_amount']);
 				?>
                 <tr>
                 <td>
-                    <?php echo $list_employee_1['name'].' '.$pf_star;?> <br/>
-                    <b>Gross Salary : <?php echo $list_employee_1['gross'];?></b><br/>
-                    <b>Per Day Salary : <?php echo round($per_day_gross,2);?> </b>
+                    <b>Emp Name :</b> <?php echo $list_employee_1['name'].' '.$pf_star;?> <br/>
+                    <b>Gross Amount :</b> <?php echo $list_employee_1['gross'];?><br/>
+                    <b>Per Day Salary :</b> <?php echo round($per_day_gross,2);?><br/>
+                    <b>Actual Increment Amount :</b> <?php echo $actual_increment_amount;?><br/>
+                    <b>Per Day Salary (Including Gross + Increment) :</b> <?php echo round($per_day_gross_inc,2);?>
                 </td>
                 <td><?php echo $numberof_days;?></td>
                 <!-- <td><a class="badge badge-warning" href="#" title="Working / Total Days" style="font-size:15px"><?php echo $sunday_working_count;?> / <?php echo count($sundays);?></a></td>
