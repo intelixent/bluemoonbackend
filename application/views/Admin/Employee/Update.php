@@ -292,6 +292,7 @@ $this->load->view($role . '/temp_top');
                   <button class="btn btn-primary" type="submit" name="emp_submit">Update</button>
                 </div>
               </div>
+            </form>
 
           </div>
         </div>
