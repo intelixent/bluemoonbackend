@@ -12,11 +12,11 @@
                     <div id="cp_error_msg" class="alert alert-danger d-none" role="alert"></div>
                     <div class="form-group">
                         <label for="cp_new_password">New Password</label>
-                        <input type="password" class="form-control" id="cp_new_password" name="new_password" placeholder="Enter New Password" required>
+                        <input type="password" class="form-control" id="cp_new_password" name="new_password" placeholder="Enter New Password">
                     </div>
                     <div class="form-group">
                         <label for="cp_confirm_password">Confirm Password</label>
-                        <input type="password" class="form-control" id="cp_confirm_password" name="confirm_password" placeholder="Confirm New Password" required>
+                        <input type="password" class="form-control" id="cp_confirm_password" name="confirm_password" placeholder="Confirm New Password">
                     </div>
                 </div>
                 <div class="modal-footer">

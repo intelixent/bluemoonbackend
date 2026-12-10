@@ -10,6 +10,7 @@ class Generate extends CI_Controller
         parent::__construct();
         $this->load->database();
         $this->load->model('Generate_modal');
+        $this->load->model('Admin_modal');
         $this->output->set_header('Cache-Control: no-store, no-cache, must-revalidate, post-check=0, pre-check=0');
         $this->output->set_header('Pragma: no-cache');
         $this->config->load('salary_config');
