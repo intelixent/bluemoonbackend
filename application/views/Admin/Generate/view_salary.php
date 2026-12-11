@@ -396,6 +396,7 @@ $this->load->view($role . '/temp_top');
             var year = $(this).data('year');
             var gross = $(this).data('gross');
             var workingdays = $(this).data('workingdays');
+            var lop = $(this).data('lop');
 
             $.ajax({
                 type: 'POST',
@@ -406,7 +407,8 @@ $this->load->view($role . '/temp_top');
                     month: month,
                     year: year,
                     gross: gross,
-                    workingdays: workingdays
+                    workingdays: workingdays,
+                    lop: lop
                 },
                 beforeSend: function() {
                     loadera_show('Loading...');

@@ -452,21 +452,14 @@ class Pl_model extends CI_Model
         $extra_working_amount = round($per_day_gross * $extra_days);
 
         if ($employee['pf_status'] == 1) {
-            $pf_esi_gross = isset($employee['gross_pf_esi']) ? $employee['gross_pf_esi'] : 0;
+            $raw_pf_esi_gross = isset($employee['gross_pf_esi']) ? (float)$employee['gross_pf_esi'] : 0;
+            $pf_esi_gross = round(($raw_pf_esi_gross / $numberof_days) * ($numberof_days - $lop));
             $pf_esi_calc  = $this->Common_modal->calculate_pf_esi(null, $pf_esi_gross);
             $basic        = $pf_esi_calc['basic'];
-            if (!isset($cache['salary_slips'][$emp_id])) {
-                $employee_pf  = $pf_esi_calc['employee_pf'];
-                $employer_pf  = $pf_esi_calc['employer_pf'];
-                $employee_esi = $pf_esi_calc['employee_esi'];
-                $employer_esi = $pf_esi_calc['employer_esi'];
-            } else {
-                $slip         = $cache['salary_slips'][$emp_id];
-                $employee_pf  = $slip['emp_pf'];
-                $employer_pf  = $slip['empy_pf'];
-                $employee_esi = $slip['emp_esi'];
-                $employer_esi = $slip['empy_esi'];
-            }
+            $employee_pf  = $pf_esi_calc['employee_pf'];
+            $employer_pf  = $pf_esi_calc['employer_pf'];
+            $employee_esi = $pf_esi_calc['employee_esi'];
+            $employer_esi = $pf_esi_calc['employer_esi'];
             $take_home = round($e_gross_amount - ($employee_pf + $employee_esi), 1);
         } else {
             $take_home    = round($e_gross_amount, 1);

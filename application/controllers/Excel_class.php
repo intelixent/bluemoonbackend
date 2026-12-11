@@ -1317,26 +1317,14 @@ class excel_class extends CI_Controller
 
             // Take Home Calculation
             if ($list_employee_1['pf_status'] == 1) {
-                $pf_esi_gross = isset($list_employee_1['gross_pf_esi']) ? $list_employee_1['gross_pf_esi'] : 0;
+                $raw_pf_esi_gross = isset($list_employee_1['gross_pf_esi']) ? (float)$list_employee_1['gross_pf_esi'] : 0;
+                $pf_esi_gross = round(($raw_pf_esi_gross / $numberof_days) * ($numberof_days - $lop));
                 $pf_esi_calc = $this->Common_modal->calculate_pf_esi($salary_settings, $pf_esi_gross);
                 $basic = $pf_esi_calc['basic'];
-
-                $this->db->select('t1.*');
-                $this->db->from('salary_slips as t1');
-                $this->db->where(array("t1.emp_id" => $list_employee_1['emp_id'], "t1.month" => $month, "t1.year" => $year));
-                $salary_check = $this->db->get()->row_array();
-
-                if ($salary_check == "") {
-                    $employee_pf = $pf_esi_calc['employee_pf'];
-                    $employer_pf = $pf_esi_calc['employer_pf'];
-                    $employee_esi = $pf_esi_calc['employee_esi'];
-                    $employer_esi = $pf_esi_calc['employer_esi'];
-                } else {
-                    $employee_pf = $salary_check['emp_pf'];
-                    $employer_pf = $salary_check['empy_pf'];
-                    $employee_esi = $salary_check['emp_esi'];
-                    $employer_esi = $salary_check['empy_esi'];
-                }
+                $employee_pf = $pf_esi_calc['employee_pf'];
+                $employer_pf = $pf_esi_calc['employer_pf'];
+                $employee_esi = $pf_esi_calc['employee_esi'];
+                $employer_esi = $pf_esi_calc['employer_esi'];
 
                 $total_pf = round($employee_pf + $employer_pf);
                 $total_esi = round($employee_esi + $employer_esi);
@@ -2736,7 +2724,8 @@ public function download_salary_excel($generation_id)
         $per_day_gross = $gross / $numberof_days;
 
         if ($detail['pf_status'] == 1) {
-            $pf_esi_gross = isset($detail['gross_pf_esi']) ? $detail['gross_pf_esi'] : 0;
+            $raw_pf_esi_gross = isset($detail['gross_pf_esi']) ? (float)$detail['gross_pf_esi'] : 0;
+            $pf_esi_gross = round(($raw_pf_esi_gross / $numberof_days) * ($numberof_days - (float)$detail['lop']));
             $pf_esi_calc  = $this->Common_modal->calculate_pf_esi($salary_settings, $pf_esi_gross);
             $basic        = $pf_esi_calc['basic'];
             $employee_pf  = $pf_esi_calc['employee_pf'];

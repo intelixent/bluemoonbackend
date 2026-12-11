@@ -169,6 +169,7 @@ $this->load->view($role . '/temp_bottom');
 
 		var gross = $(this).data('gross');
 		var workingdays = $(this).data('workingdays');
+		var lop = $(this).data('lop');
 		$.ajax({
 			type: 'POST',
 			url: "<?php echo base_url(); ?>Attendance_controller/salary_slip",
@@ -178,7 +179,8 @@ $this->load->view($role . '/temp_bottom');
 				"month": month,
 				"year": year,
 				"gross": gross,
-				"workingdays": workingdays
+				"workingdays": workingdays,
+				"lop": lop
 			},
 			//dataType:"json",
 			beforeSend: function() {

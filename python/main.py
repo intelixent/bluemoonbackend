@@ -598,24 +598,13 @@ class SalaryCalculator:
                     pf_status = int(emp['pf_status']) if emp['pf_status'] is not None else 0
 
                     if pf_status == 1:
-                        pf_esi_gross = float(emp['gross_pf_esi']) if emp.get('gross_pf_esi') else 0.0
+                        raw_pf_esi_gross = float(emp['gross_pf_esi']) if emp.get('gross_pf_esi') else 0.0
+                        pf_esi_gross = round((raw_pf_esi_gross / self.numberof_days) * (self.numberof_days - lop), 2)
                         basic = (basic_percent / 100) * pf_esi_gross
-                        slip_result = db.query(SalarySlips).filter(
-                            SalarySlips.emp_id == emp_id,
-                            SalarySlips.month == self.month,
-                            SalarySlips.year == self.year
-                        ).first()
-
-                        if slip_result:
-                            employee_pf = float(slip_result.emp_pf)
-                            employer_pf = float(slip_result.empy_pf)
-                            employee_esi = float(slip_result.emp_esi)
-                            employer_esi = float(slip_result.empy_esi)
-                        else:
-                            employee_pf = round((emp_pf_percent / 100) * basic, 2)
-                            employer_pf = round((empy_pf_percent / 100) * basic, 2)
-                            employee_esi = round((emp_esi_percent / 100) * pf_esi_gross, 2)
-                            employer_esi = round((empy_esi_percent / 100) * pf_esi_gross, 2)
+                        employee_pf = round((emp_pf_percent / 100) * basic, 2)
+                        employer_pf = round((empy_pf_percent / 100) * basic, 2)
+                        employee_esi = round((emp_esi_percent / 100) * pf_esi_gross, 2)
+                        employer_esi = round((empy_esi_percent / 100) * pf_esi_gross, 2)
 
                         total_pf = round(employee_pf + employer_pf, 2)
                         total_esi = round(employee_esi + employer_esi, 2)

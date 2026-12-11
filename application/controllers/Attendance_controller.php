@@ -191,6 +191,7 @@ class Attendance_controller	 extends CI_Controller
 		$page_data['emp_id'] = $data['emp_id'];
 		$page_data['gross'] = $data['gross'];
 		$page_data['workingdays'] = $data['workingdays'];
+		$page_data['lop'] = isset($data['lop']) ? $data['lop'] : 0;
 		//$page_data['dep']=$data['dep'];
 
 		$page_data['emp_details'] = $this->Admin_modal->emp_details($data['emp_id']);
@@ -206,6 +207,7 @@ class Attendance_controller	 extends CI_Controller
 		$page_data['emp_id'] = $data['emp_id'];
 		$page_data['gross'] = $data['gross'];
 		$page_data['workingdays'] = $data['workingdays'];
+		$page_data['lop'] = isset($data['lop']) ? $data['lop'] : 0;
 		//$page_data['dep']=$data['dep'];
 
 		$page_data['emp_details'] = $this->Admin_modal->emp_details($data['emp_id']);

@@ -1,37 +1,19 @@
 <?php 
 $salary_settings = $this->Common_modal->get_salary_settings();
-$pf_esi_gross = isset($emp_details['gross_pf_esi']) ? (float)$emp_details['gross_pf_esi'] : 0;
+$numberof_days = cal_days_in_month(CAL_GREGORIAN, (int)$month, (int)$year);
+$lop_days = isset($lop) ? (float)$lop : 0;
+$raw_pf_esi_gross = isset($emp_details['gross_pf_esi']) ? (float)$emp_details['gross_pf_esi'] : 0;
+$pf_esi_gross = ($numberof_days > 0) ? round(($raw_pf_esi_gross / $numberof_days) * ($numberof_days - $lop_days)) : $raw_pf_esi_gross;
 $pf_esi_calc = $this->Common_modal->calculate_pf_esi($salary_settings, $pf_esi_gross);
-
-$this->db->select('t1.*');
-$this->db->from('salary_slips as t1');
-$this->db->where(array("t1.emp_id"=>$emp_id,"t1.month"=>$month,"t1.year"=>$year));
-$salary_check = $this->db->get()->row_array();
 
 $basic = ($emp_details['pf_status'] == 1) ? $pf_esi_calc['basic'] : (($salary_settings['basic_percent'] / 100) * $gross);
 
-if($salary_check=="")
-{
-    $employee_pf = $pf_esi_calc['employee_pf'];
-    $employer_pf = $pf_esi_calc['employer_pf'];
-    $total_pf = round($employee_pf + $employer_pf);
-    $employee_esi = $pf_esi_calc['employee_esi'];
-    $employer_esi = $pf_esi_calc['employer_esi'];
-    $total_esi = round($employee_esi + $employer_esi);
-}
-else
-{
-    $employee_pf = $salary_check['emp_pf'];
-    $employer_pf = $salary_check['empy_pf'];
-    
-    $total_pf = round($employee_pf + $employer_pf);
-    
-    
-    $employee_esi = $salary_check['emp_esi'];
-    $employer_esi = $salary_check['empy_esi'];
-    
-    $total_esi = round($employee_esi + $employer_esi);
-}
+$employee_pf = $pf_esi_calc['employee_pf'];
+$employer_pf = $pf_esi_calc['employer_pf'];
+$total_pf = round($employee_pf + $employer_pf);
+$employee_esi = $pf_esi_calc['employee_esi'];
+$employer_esi = $pf_esi_calc['employer_esi'];
+$total_esi = round($employee_esi + $employer_esi);
 
 
 
